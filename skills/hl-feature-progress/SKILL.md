@@ -66,8 +66,11 @@ around.
 7. Separate formal Features from unclassified migration candidates.
 8. Before reporting a Leaf discussion as the next action, verify the parent Initiative's
    `initial_decomposition.status: completed`, its frozen `feature_ids`, and each candidate's Scope
-   Gate. If decomposition is incomplete, report `finalize-decomposition` or the required split as
-   the next action; never route a broad or `must-split` Feature to discussion.
+   Gate under the recorded scope policy. Completed inventories without a marker use legacy rules.
+   For delivery-outcome scope, one complete F01 can cover the whole Initiative. A total of 14–24
+   without a hard gate calls for the concrete additional acceptance in `scope_gate.risk_check`.
+   If decomposition is incomplete, report the unmet gate, blocker resolution or split, or
+   `finalize-decomposition` when the inventory is ready. Route only an admissible Leaf to discussion.
 9. For active work, report the current skill and phase, state, remaining workflow stages, blockers,
    dependency-ready parallel work, next skill, target manifest, and required referenced inputs.
 10. For merged work, report the tombstone and canonical long-term wiki targets as authority. Do not

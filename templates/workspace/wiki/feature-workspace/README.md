@@ -79,24 +79,29 @@ TODO 或 deferred。
 
 ### 1. 需求进入与初始分解
 
-先为完整业务目标创建 Initiative（`initiative.yaml`）。此时**不得**创建一个承载
-整个 Initiative 的宽泛 F01 直接进入业务讨论。
+先为完整业务目标创建 Initiative（`initiative.yaml`）。
+详细业务讨论以通过 Scope Gate 的 Leaf 为入口。
 
 在任何详细讨论前必须完成初始分解：
 
-1. 列出覆盖已确认范围的初始 Feature inventory。
-2. 为每个候选 Feature 分配稳定 F 编号，登记 `depends_on` 与 `wave`。
-3. 对每个候选 Feature 执行 Scope Gate。
-4. `must-split` 立即拆分；`split-default` 默认拆分，只有记录结构化
-   `indivisibility_reason` 后才能保留。
+1. 从一个具体的端到端验收场景出发。若能覆盖整个 Initiative 的交付结果，就保留一个完整的
+   F01。只有额外项有独立交付价值、独立业务验收，或必须隔离风险或授权时才另建 Leaf。
+   实现层、文件、角色、并行工作和工作量留在 Leaf 内安排。
+2. 对各候选执行 Scope Gate。命中硬门槛时沿实际交付边界拆分，或先解决阻塞条件。
+3. 确定实际边界后再分配稳定 F 编号，登记 `depends_on` 与 `wave`。
+4. 每个活动 Leaf 写明 `scope_gate.acceptance_scenario`，首个 F 之后的每个 F
+   还要写明 `scope_gate.split_reason`。
 5. 所有初始活动 Feature 都可作为 Leaf 后，运行
    `feature_workspace.py finalize-decomposition` 封存 inventory。
 6. 只有第一个 dependency-ready 的 Leaf 才进入可行性讨论或需求讨论。
 
 ### 2. Scope Gate
 
-Scope Gate 先看结构性硬门槛，再算八维复杂度分数。只有 verdict 为 `leaf`，或
-`split-default` 且写明不可拆理由，才能进入讨论；`leaf: true` 不能替代 verdict。
+Scope Gate 先看结构性硬门槛，再算八维复杂度分数。命中硬门槛时任意分数都是
+`must-split`。没有硬门槛时所有分数都是 `leaf`，14–24 分须在
+`scope_gate.risk_check` 简述具体的追加验收。`leaf: true` 不能替代 verdict。
+新封存的 inventory 由命令写入 `initial_decomposition.scope_policy: delivery-outcome`。
+已封存且没有该标记的 inventory 继续沿用旧校验。
 评分维度、阈值和硬门槛见 `schema/feature-workspace-schema.md`。
 
 ### 3. 讨论需求
@@ -110,8 +115,8 @@ Initiative 的 `initial_decomposition.status` 必须是 `completed`，否则先�
 讨论中新发现的范围必须立即归类：
 
 - 当前闭环必需：纳入当前 Feature 并重新评分。
-- 前置依赖：创建阻塞 Feature，当前项暂停。
-- 相邻增强：创建非阻塞 Feature，当前项继续。
+- 需要独立交付或隔离的前置依赖：写明拆分原因，创建阻塞 Feature，当前项暂停。
+- 有独立用途或业务验收的相邻增强：写明拆分原因，创建非阻塞 Feature，当前项继续。
 - 新业务目标：创建新的 Initiative。
 
 只写「未来支持某能力」或留 TODO 不算完成拆分。
@@ -248,9 +253,10 @@ Feature 一个 worktree）。真正约束并发的是依赖、实际文件范围
 
 不要用散落的 Markdown TODO 维护剩余工作：
 
-- 新需求：先分配 Initiative 编号，完成初始 inventory、依赖、Wave 和逐项 Scope
-  Gate；不得创建宽泛 F01 直接讨论。
-- 拆分：分配新 F 编号，记录依赖、Wave 和下一步；`must-split` 必须在讨论前拆完。
+- 新需求从一个端到端验收场景开始，确定交付边界后分配 F 编号，再登记初始 inventory、
+  依赖、Wave 和逐项 Scope Gate。
+- 拆分先确定新增 Leaf 的交付边界，再分配 F 编号并记录拆分理由、依赖、Wave 和下一步。
+  讨论前必须解决所有 `must-split`。
 - 阻塞：保留原 phase，把 state 改为 `blocked` 并写明 blocker。
 - 恢复：移除已解决的 blocker，指定下一步负责的环节。
 - 取消：保留编号并记录原因。替代：使用 `superseded` 并记录替代编号。

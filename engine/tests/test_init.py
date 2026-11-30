@@ -31,6 +31,29 @@ def test_v2_renders_code_ai_links_to_existing_engineering_facts(tmp_path):
     assert "(../engineering/project-facts.md)" in files["wiki/code-ai/core-agent.md"]
 
 
+def test_upgrade_refreshes_only_factory_copies_of_scope_and_quick_guides(tmp_path):
+    cfg = default_config()
+    cfg["factory"]["template"] = "workspace-v2"
+    cfg["workflow"]["workspace_root"] = "workflows"
+    layout = build_layout(tmp_path, cfg)
+    guides = [
+        layout.feature_workspace / "README.md",
+        layout.feature_workspace / "schema/feature-workspace-schema.md",
+        layout.quick_workspace / "README.md",
+        layout.quick_workspace / "schema/quick-record-schema.md",
+    ]
+    files = [*guides, layout.registry]
+    for path in files:
+        util.write_text(path, "Previous factory copy\n")
+    config.save_state(tmp_path, {"generated_files": {
+        path.relative_to(tmp_path).as_posix(): util.sha256_file(path) for path in files
+    }})
+    util.write_text(guides[-1], "Local Quick conventions\n")
+    plan = Renderer(tmp_path, cfg, layout).plan_upgrade()
+    actions = {tmp_path / item.rel: item.action for item in plan.files}
+    assert [actions[path] for path in files] == ["overwrite", "overwrite", "overwrite", "skip", "skip"]
+
+
 def run(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(ENGINE), *args],

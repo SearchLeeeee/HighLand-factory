@@ -191,13 +191,15 @@ When the user confirms `Feasible` or `Conditionally feasible`, or confirms a nar
    If this flow opened with a pending Initiative debug scope, bind its newly registered
    ID per `hl-workflow-governance/references/execution-preparation.md`. For a pending
    Leaf scope, bind the specific authorized Leaf after its registration.
-2. Derive the complete initial Feature inventory from the confirmed scope. Never create one broad `F01` as a placeholder for the whole Initiative.
-3. Allocate stable F IDs, record real `depends_on` relationships and `wave` values, and run the shared eight-dimension Scope Gate for every candidate.
-4. Split every `must-split` candidate immediately. A `split-default` candidate may remain only with a written `scope_gate.indivisibility_reason`.
+2. Start with one concrete end-to-end acceptance scenario. Deliver the whole Initiative as one complete `F01` when the scenario covers its intended outcome. Add a Leaf for independent delivery value, distinct business acceptance, or necessary risk or authorization isolation. Keep implementation layers, files, roles, parallel tasks and size-driven work inside the Leaf.
+3. Determine the actual boundaries with the shared eight-dimension Scope Gate before allocating stable F IDs and recording real `depends_on` relationships and `wave` values. Record `scope_gate.acceptance_scenario` for each active Leaf and `scope_gate.split_reason` for every additional F after the first.
+4. A hard gate yields `must-split` at any score. Split along an actual delivery boundary or resolve the blocker first. With no hard gates, every score yields `leaf`. Totals of 14–24 require a short `scope_gate.risk_check` describing concrete additional acceptance.
 5. Run `finalize-decomposition` through `<FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py`, then re-run `factory gate workspace --work <WORK_ROOT>`.
 6. Route only the first dependency-ready Leaf Feature to `$hl-feature-discuss`; the handoff must name the Initiative and the Leaf ID and point at the required prior-constraints context.
 
-Do not present Initiative creation, initial decomposition, mandatory splitting or Scope Gate execution as optional user choices after a positive verdict. Do not produce a generic `$hl-feature-discuss` handoff before these governance steps succeed.
+After a positive verdict, carry out Initiative creation, initial decomposition and Scope Gate
+processing, including any required split or blocker resolution. Hand off to
+`$hl-feature-discuss` after these steps succeed.
 
 - `Not feasible`: stop broad exploration and state the prerequisite changes required before a new Initiative may be created.
 - `Risky`: narrow the scope first and repeat the Scope Gate before creating or routing any Leaf.
@@ -283,9 +285,8 @@ Continue at the business and requirements level. Unless new factual evidence app
 **Required sub-skill:** `$hl-feature-workspace` whenever this review creates, splits, defers, rejects or hands off a tracked request.
 
 - Create the human-readable Initiative first, then derive the complete initial Feature inventory from the confirmed scope.
-- Allocate stable F IDs and record dependencies and waves for all initial candidates; never create one broad `F01` standing for the Initiative.
-- Run the eight-dimension Scope Gate on every candidate before recommending detailed discussion.
-- A structural hard gate, or a score landing in the top band, requires immediate splitting and must not be presented as an optional choice. The middle band defaults to splitting unless the retained Leaf carries a written `scope_gate.indivisibility_reason`.
+- Determine delivery boundaries with the Scope Gate before allocating F IDs and recording dependencies and waves. One complete `F01` can deliver the entire Initiative.
+- Resolve every structural hard gate before recommending discussion. Use a score of 14–24 without a hard gate to write the concrete additional acceptance in `scope_gate.risk_check`.
 - After every initial active candidate is a valid Leaf, run `finalize-decomposition` and hand off the first dependency-ready Leaf to `$hl-feature-discuss`.
 - Review Initiative explosion only after initial decomposition and only when explosion signals exist; do not repeat it on every question. Supersede an exploded Initiative into new flat Initiative IDs.
 - Record lifecycle state only when this skill starts, completes, blocks or splits. Do not record question-level progress.

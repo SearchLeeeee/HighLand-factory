@@ -96,6 +96,8 @@
 
 `docs/workspace-template.md`（本文件）位于模板树之外，不参与复制。
 
+Feature 和 Quick 的工作区说明与 schema 随 Factory 升级刷新，仅覆盖仍匹配上次生成内容的副本。项目定制过的说明保留，升级时核对其中的本地约定与新版门禁。登记表和任务清单由各项目维护。
+
 Product/domain/architecture/implementation/features/testing topic MOCs are created with the first
 authoritative document in that area, not as empty placeholders during `factory init`.
 
@@ -119,7 +121,7 @@ authoritative document in that area, not as empty placeholders during `factory i
    `DEFAULT_CONFIG` + answers 序列化生成 `.factory/factory.yaml`，不使用本模板。本
    文件因此是可读的规格说明。若引擎改为渲染它，必须保持
    `config.validate_config` 的约束：`project.stack` 必须是列表、
-   `workflow.scope_gate` 必须是 `{enabled, split_default}` 映射、`workflow` 下不得出现
+   `workflow.scope_gate` 必须包含布尔值 `enabled`（兼容旧配置中的布尔键 `split_default`）、`workflow` 下不得出现
    未注册的键（旧的 `max_parallel_features` 会被拒绝并提示修复）、`owners[].paths`
    非空、`repo.code_path`/`wiki_path` 为仓库内相对路径。
 2. `factory init` 会写 `wiki/governance/init-record.md` 和

@@ -353,21 +353,19 @@ At skill start, resolve the parent Initiative. If feasibility was skipped, recor
 
 Before creating a workbench or asking any detailed business question:
 
-1. Build the complete initial Feature inventory from the confirmed Initiative scope.
-2. Allocate all initial F IDs and record `depends_on` plus `wave`.
-3. Run or verify the Scope Gate for every candidate.
-4. Split every `must-split` candidate immediately; do not ask whether a mandatory split should happen.
-5. Default `split-default` candidates to splitting; retaining one requires a written `scope_gate.indivisibility_reason`.
-6. Run `finalize-decomposition` through `<FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py`.
-7. Select the first dependency-ready Leaf as the sole discussion target.
+1. For new intake, start with one concrete end-to-end acceptance scenario. One complete `F01` may cover the whole Initiative. Add a Leaf for independent delivery value, distinct business acceptance, or necessary risk or authorization isolation. Keep implementation layers, files, roles, parallel tasks and size-driven work inside the Leaf.
+2. Run Scope Gate for every candidate. A hard gate yields `must-split` at any score and requires splitting along an actual delivery boundary or resolving the blocker first. With no hard gates, every score yields `leaf`. At 14–24, write a short `scope_gate.risk_check` describing concrete additional acceptance.
+3. Once the boundaries are clear, allocate stable F IDs and record `depends_on` plus `wave`. Record `scope_gate.acceptance_scenario` for each active Leaf and `scope_gate.split_reason` for every additional F after the first.
+4. Run `finalize-decomposition` through `<FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py` for new inventories. Verify existing completed inventories under their recorded policy, or the legacy rules if the marker is absent.
+5. Select the first dependency-ready Leaf as the sole discussion target.
 
-If `initial_decomposition.status` is not `completed`, stop detailed discussion and finish decomposition first. A broad placeholder `F01` must never carry Initiative-wide discussion. Only a registered Leaf with an admissible Scope Gate may enter discussion, and that transition must pass the registry-backed machine gate (`factory gate workspace --work <WORK_ROOT>`).
+If `initial_decomposition.status` is not `completed`, stop detailed discussion and finish decomposition first. Only a registered Leaf with an admissible Scope Gate may enter discussion, and that transition must pass the registry-backed machine gate (`factory gate workspace --work <WORK_ROOT>`).
 
 When discussion discovers new scope, classify it before continuing:
 
-- current-loop required: absorb and rescore; split if the Leaf no longer passes;
-- prerequisite: create a blocking Feature and block the current Leaf;
-- adjacent enhancement: create a non-blocking Feature with a stable ID;
+- current-loop required: absorb the work and rerun Scope Gate;
+- prerequisite requiring separate delivery or isolation: record the split reason, create a blocking Feature, and block the current Leaf;
+- adjacent enhancement with distinct acceptance or delivery value: record the split reason and create a non-blocking Feature with a stable ID;
 - new business goal: create a new Initiative.
 
 Naked TODO, deferred prose and unregistered "future support" are invalid handoffs. After initial decomposition, review Initiative explosion only when explosion signals exist — not on every question.

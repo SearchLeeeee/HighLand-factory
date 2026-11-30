@@ -50,6 +50,7 @@ Commands live in `factory.yaml:commands`. Add one line per command; the profile 
 `workflow.*` switches are policy, not code. Changing them does not require editing skills:
 
 - `scope_gate.enabled` — keep Scope Gate checks on by default; turning it off is a deliberate risk.
+- New inventories use delivery outcomes for split decisions. Existing configurations may still contain the retired boolean `scope_gate.split_default`. Frozen inventories keep their recorded policy when the Factory is upgraded.
 - `quick_change` — allow the bounded quick-change on-ramp.
 - `review_required` / `verification_separate` — require independent review / verification roles.
 - `merge_requires_authorization` — require explicit user authorization before wiki merge.

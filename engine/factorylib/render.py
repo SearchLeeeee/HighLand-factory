@@ -24,6 +24,14 @@ SKIP_TEMPLATE_FILES = {
     "wiki/code-ai/_manifests/owner.yml.tmpl",
 }
 OWNER_MANIFEST_TEMPLATE = "wiki/code-ai/_manifests/owner.yml.tmpl"
+# These static guides describe Factory gates and are refreshed on upgrade
+# only while their installed bytes match the last generation.
+WORKFLOW_GUIDES = {
+    "wiki/feature-workspace/README.md",
+    "wiki/feature-workspace/schema/feature-workspace-schema.md",
+    "wiki/quick-workspace/README.md",
+    "wiki/quick-workspace/schema/quick-record-schema.md",
+}
 
 
 class RenderError(util.FactoryError):
@@ -232,7 +240,7 @@ class Renderer:
             content = source.read_text(encoding="utf-8")
             if generated or (self.v2 and source.is_relative_to(self.overlay)):
                 content = self.render(content)
-            add(rel_out, content, generated, rel_source)
+            add(rel_out, content, generated or rel_source in WORKFLOW_GUIDES, rel_source)
 
         # Per-owner files.
         owner_profile_template = self.owner_template_root / ("owner-agent-v2.md.tmpl" if self.v2 else "owner-agent.md.tmpl")

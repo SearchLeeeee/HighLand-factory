@@ -60,7 +60,6 @@ verification:
 workflow:
   scope_gate:
     enabled: true
-    split_default: true
   quick_change: true
   review_required: true
   verification_separate: true

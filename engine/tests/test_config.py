@@ -115,6 +115,17 @@ def test_config_hash_is_stable() -> None:
     assert config.config_hash(cfg) != config.config_hash(_valid())
 
 
+def test_retired_split_default_is_optional_and_accepts_existing_configs() -> None:
+    cfg = _valid()
+    gate = cfg["workflow"]["scope_gate"]
+    assert "split_default" not in gate
+    for old_setting in (True, False):
+        gate["split_default"] = old_setting
+        assert config.validate_config(cfg)[0] == []
+    gate["split_default"] = "true"
+    assert "workflow.scope_gate.split_default must be a boolean" in config.validate_config(cfg)[0]
+
+
 @pytest.mark.parametrize(
     ("current", "spec", "expected"),
     [

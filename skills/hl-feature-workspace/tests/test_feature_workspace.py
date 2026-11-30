@@ -31,8 +31,8 @@ class FeatureWorkspaceTests(unittest.TestCase):
 
     def test_scope_gate_thresholds_and_hard_gate(self):
         self.assertEqual(self.fw.scope_verdict([1] * 8, []), "leaf")
-        self.assertEqual(self.fw.scope_verdict([2, 2, 2, 1, 1, 1, 1, 1], []), "split-default")
-        self.assertEqual(self.fw.scope_verdict([2] * 8, []), "must-split")
+        self.assertEqual(self.fw.scope_verdict([2, 2, 2, 1, 1, 1, 1, 1], []), "leaf")
+        self.assertEqual(self.fw.scope_verdict([3] * 8, []), "leaf")
         self.assertEqual(self.fw.scope_verdict([0] * 8, ["multiple-business-loops"]), "must-split")
 
     def test_discussion_entry_rejects_must_split_feature(self):
@@ -40,8 +40,8 @@ class FeatureWorkspaceTests(unittest.TestCase):
             "id": "I007-F01",
             "leaf": True,
             "scope_gate": {
-                "scores": [2] * 8,
-                "hard_gates": [],
+                "scores": [0] * 8,
+                "hard_gates": ["Changing access rights requires separate authorization"],
                 "verdict": "must-split",
             },
         }
@@ -50,7 +50,8 @@ class FeatureWorkspaceTests(unittest.TestCase):
             self.fw.discussion_entry_errors(feature),
         )
 
-    def test_split_default_requires_indivisibility_reason(self):
+    def test_frozen_legacy_inventory_keeps_its_original_score_bands(self):
+        parent = {"initial_decomposition": {"status": "completed", "feature_ids": ["I007-F01"]}}
         feature = {
             "id": "I007-F01",
             "leaf": True,
@@ -63,11 +64,13 @@ class FeatureWorkspaceTests(unittest.TestCase):
         self.assertTrue(
             any(
                 "indivisibility_reason" in error
-                for error in self.fw.discussion_entry_errors(feature)
+                for error in self.fw.discussion_entry_errors(feature, parent)
             )
         )
         feature["scope_gate"]["indivisibility_reason"] = "One atomic user-visible contract."
-        self.assertEqual(self.fw.discussion_entry_errors(feature), [])
+        self.assertEqual(self.fw.discussion_entry_errors(feature, parent), [])
+        feature["scope_gate"].update(scores=[2] * 8, verdict="must-split")
+        self.assertIn("scope_gate requires splitting before discussion", self.fw.discussion_entry_errors(feature, parent))
 
     def test_discussion_phase_requires_completed_initial_decomposition(self):
         feature = {
@@ -102,6 +105,7 @@ class FeatureWorkspaceTests(unittest.TestCase):
                 "scores": [1] * 8,
                 "hard_gates": [],
                 "verdict": "leaf",
+                "acceptance_scenario": "Open the saved result and verify the original values.",
             },
         }
         with self.assertRaisesRegex(ValueError, "initial decomposition"):
@@ -339,6 +343,7 @@ class FeatureWorkspaceTests(unittest.TestCase):
                 "depends_on: []\nblocking_children: []\n"
                 "scope_gate:\n  scores: [1, 1, 1, 1, 1, 1, 1, 1]\n"
                 "  hard_gates: []\n  verdict: leaf\n"
+                "  acceptance_scenario: Reopen a saved result and verify its original values.\n"
                 "next_action:\n  skill: feature-workspace\n"
                 "  instruction: Finalize initial decomposition\n",
                 encoding="utf-8",
@@ -358,7 +363,7 @@ class FeatureWorkspaceTests(unittest.TestCase):
             )
             self.assertEqual(
                 initiative["initial_decomposition"],
-                {"status": "completed", "feature_ids": ["I007-F01"]},
+                {"status": "completed", "scope_policy": "delivery-outcome", "feature_ids": ["I007-F01"]},
             )
 
     def test_unreferenced_retained_merged_source_is_not_discovered(self):

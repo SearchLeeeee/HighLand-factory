@@ -95,9 +95,9 @@ inventory：
 ```yaml
 initial_decomposition:
   status: completed
+  scope_policy: delivery-outcome
   feature_ids:
     - I001-F01
-    - I001-F02
 ```
 
 约束：
@@ -106,16 +106,22 @@ initial_decomposition:
   内解析。
 - 封存前每个初始 Feature 必须已有稳定 ID、`depends_on`、正整数 `wave` 和有效
   Scope Gate。
-- `must-split` 不能进入完成态，必须先拆分并标记 `superseded`。
-- `split-default` 默认继续拆分；若保留，Scope Gate 必须包含非空
-  `indivisibility_reason`。
-- 使用 `feature_workspace.py finalize-decomposition` 写入完成态，不得手工伪造。
+- `must-split` 不能进入完成态。沿实际交付边界拆分已登记项并标记 `superseded`，
+  或先解决命中的阻塞条件。
+- 使用 `feature_workspace.py finalize-decomposition` 写入完成态和新 inventory 的
+  `scope_policy: delivery-outcome`。已封存且没有标记的 inventory 继续沿用旧校验。
 - 后续讨论中新建的前置或相邻 Feature 不改写初始 inventory，但其自身仍须通过
   Scope Gate。
 - 任何非终态 Feature 处于 `discussion` 或更后阶段时，缺失或无效的
   `initial_decomposition` 都是阻断错误。
 
 ## 4. Scope Gate
+
+以一个具体的端到端验收场景为起点。整个 Initiative 可以由一个完整 F01 交付。
+确定实际交付边界后再分配 F 编号。活动 Leaf 的 `scope_gate.acceptance_scenario`
+记录可验证的交付结果。首个 F 之后的每个 F 还需用 `scope_gate.split_reason` 写明
+独立交付价值、独立业务验收，或必须隔离的风险或授权。实现层、文件、角色、并行工作和
+工作量作为 Leaf 内部安排。
 
 ### 八个评分维度
 
@@ -132,19 +138,21 @@ initial_decomposition:
 
 ### 阈值
 
+下表适用于 `delivery-outcome`，以未命中硬门槛为前提。
+
 | 总分 | verdict | 处理 |
 | --- | --- | --- |
-| 0–8 | `leaf` | 可以作为 Leaf Feature 进入讨论。 |
-| 9–13 | `split-default` | 默认拆分；保留时必须写非空 `indivisibility_reason`。 |
-| 14–24 | `must-split` | 必须在讨论前拆分。 |
+| 0–13 | `leaf` | 可以作为 Leaf Feature 进入讨论。 |
+| 14–24 | `leaf` | 在 `scope_gate.risk_check` 简述具体的追加验收。 |
 
 `leaf: true` 只是 manifest 声明，不能覆盖 Scope Gate。Feature 进入 `discussion`
-及以后阶段时，校验必须重新计算 verdict 并 fail closed：`must-split` 一律拒绝，
-`split-default` 缺少不可拆理由时拒绝。
+及以后阶段时，校验必须按适用策略重新计算 verdict 并拒绝 `must-split`。
+已封存且没有标记的旧 inventory 继续使用旧分档：0–8 分为 `leaf`，9–13 分为
+`split-default` 且须有非空 `indivisibility_reason`，14–24 分为 `must-split`。
 
 ### 结构性硬门槛
 
-命中任意一项即必须拆分，不能用其他低分抵消：
+命中任意一项时，任何分数都判为 `must-split`。按实际交付边界拆分，或先解决阻塞条件。
 
 - 同时包含多个可以独立产生价值的业务闭环。
 - 同时重定义多个尚未明确的核心契约。
@@ -173,8 +181,8 @@ ID。禁止建立多层嵌套编号。
 | 分类 | 处理方式 |
 | --- | --- |
 | 当前闭环必需 | 纳入当前 Feature 并重新评分 |
-| 前置依赖 | 创建阻塞 Feature，当前项暂停 |
-| 相邻增强 | 创建非阻塞 Feature，当前项继续 |
+| 需要独立交付或隔离的前置依赖 | 写明拆分原因，创建阻塞 Feature，当前项暂停 |
+| 有独立用途或业务验收的相邻增强 | 写明拆分原因，创建非阻塞 Feature，当前项继续 |
 | 新业务目标 | 创建新的 Initiative |
 
 没有稳定 ID、状态和回链的 TODO 或 deferred 不构成有效交接；需要留档的先写入

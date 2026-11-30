@@ -114,20 +114,29 @@ context_refs:
 
 ## Initiative Intake And Discussion Gate
 
-After creating an Initiative, build the complete initial Feature inventory before any detailed
-business discussion. Allocate stable F IDs, record `depends_on` and `wave`, and run Scope Gate for
-every candidate. Split every `must-split` candidate immediately. A `split-default` candidate may
-remain only with a non-empty `scope_gate.indivisibility_reason`.
+Start with one concrete end-to-end acceptance scenario for the Initiative. The whole Initiative
+can be delivered as one complete F01 when that scenario covers its intended outcome. Add another
+Leaf only for independent delivery value, distinct business acceptance, or necessary risk or
+authorization isolation. Keep layers, files, roles, parallel tasks and size-driven work inside
+the Leaf. Determine the actual boundaries before allocating stable F IDs and recording
+`depends_on` and `wave`.
+
+Run Scope Gate for each candidate. Record `scope_gate.acceptance_scenario` for every active Leaf
+and `scope_gate.split_reason` for each additional F after the first. Any hard gate yields
+`must-split` at any score. Split along an actual delivery boundary or resolve the blocker first.
+With no hard gates, every score yields `leaf`. At 14–24, record a short `scope_gate.risk_check`
+describing the concrete additional acceptance needed for the risks. At 0–13 no risk check is
+required by the score.
 
 When every initial active candidate is confirmed as a Leaf Feature, run `finalize-decomposition`.
-Only then route the first dependency-ready Leaf to the discussion skill. Do not create a broad F01
-for the Initiative, do not ask whether a mandatory split should happen, and do not use detailed
-discussion to discover the initial decomposition.
+It stamps `initial_decomposition.scope_policy: delivery-outcome` on the new inventory. Only then
+route the first dependency-ready Leaf to the discussion skill.
 
 The validator rejects active Features in `discussion` or a later phase when the Initiative
-decomposition is incomplete, the Feature is not a Leaf, the Scope Gate requires splitting, or a
-`split-default` exception lacks its reason. Transitioning into discussion requires `--registry` so
-the state machine can verify the parent Initiative gate.
+decomposition is incomplete, the Feature is not a Leaf, or the applicable Scope Gate fails.
+Completed legacy inventories without the policy marker retain their prior validation.
+Transitioning into discussion requires `--registry` so the state machine can verify the parent
+Initiative gate.
 
 When `workflow.scope_gate.enabled` is false, record the policy reason in the Initiative manifest and
 still run the structural split checks: a candidate that spans several independently valuable loops

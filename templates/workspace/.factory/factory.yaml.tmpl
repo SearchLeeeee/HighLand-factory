@@ -113,7 +113,6 @@ verification:
 # workflow：流程门禁开关。全部为 true 表示使用完整的 Heavy Workflow；
 # 关闭任一项都会削弱对应门禁，必须在 wiki/governance/ 中同步记录原因。
 #   scope_gate.enabled             —— Feature 进入讨论前必须通过 Scope Gate
-#   scope_gate.split_default       —— 9-13 分默认拆分（false 表示默认保留）
 #   quick_change                   —— 允许 Quick Change 轻量通道
 #   review_required                —— 实现完成后必须独立 review
 #   verification_separate          —— 验证必须在独立 session 执行
@@ -126,7 +125,6 @@ verification:
 workflow:
   scope_gate:
     enabled: true
-    split_default: true
   quick_change: true
   review_required: true
   verification_separate: true

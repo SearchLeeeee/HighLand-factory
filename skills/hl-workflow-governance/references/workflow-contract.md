@@ -9,11 +9,19 @@ authority stays with the feature-workspace tools and documentation named by
 
 ## Invariants
 
-- Initiative creation is followed by a complete initial Feature inventory, dependency and wave
-  registration, a per-candidate Scope Gate, mandatory splitting, and `finalize-decomposition`;
-  only then may the first dependency-ready Leaf enter discussion.
-- A broad F01 must not represent the whole Initiative during discussion. `must-split` is never
-  discussion-admissible; `split-default` requires a recorded `indivisibility_reason`.
+- Initiative intake starts from one concrete end-to-end acceptance scenario. One complete F01 can
+  deliver the whole Initiative. Add another Leaf for independent delivery value, distinct
+  business acceptance, or necessary risk or authorization isolation. Layers, files, roles,
+  parallel tasks and size-driven work stay inside the Leaf.
+- Run the Scope Gate before assigning F IDs. A hard gate yields `must-split` at any score. Split
+  along an actual delivery boundary or resolve the blocker. With no hard gates, every score
+  yields `leaf`. Totals of 14–24 require `scope_gate.risk_check` describing concrete additional
+  acceptance. Record `scope_gate.acceptance_scenario` for every active Leaf and
+  `scope_gate.split_reason` for each additional F after the first.
+- Register the complete initial Feature inventory, dependencies and waves, then run
+  `finalize-decomposition` before the first dependency-ready Leaf enters discussion. The command
+  stamps new inventories with `initial_decomposition.scope_policy: delivery-outcome`. Completed
+  inventories without that marker retain legacy validation.
 - Leaf Feature lifecycle changes and Initiative decomposition finalization use the shared
   state-machine command, never ad hoc YAML edits.
 - A ready dependency is usable only when its acceptance and closure are complete.
@@ -54,8 +62,10 @@ authority stays with the feature-workspace tools and documentation named by
 - Historical lookup starts from a concrete question and canonical path, runs in a fresh isolated
   subagent through the external routing record and the retained `history-route.yaml`, and returns
   only a compact handoff to the main session.
-- Quick-change records are process material. A fired hard gate escalates to the feature workflow
-  instead of widening the lightweight record's authority.
+- Quick Change defines scope, fixes and verifies. Ask only when material ambiguity changes
+  implementation, acceptance or authorization. The Wiki update is conditional on a change
+  to current authority. Quick-change records are process material; a fired hard gate
+  escalates to the feature workflow.
 - Manual refactoring starts only on an explicit request after every effective Initiative and
   Leaf reaches its proper terminal condition. It keeps its own run, selection and evidence and
   never reopens completed work. A selected handoff to new Feature work requires maintenance to
@@ -121,11 +131,10 @@ authority stays with the feature-workspace tools and documentation named by
   stable ID. On authorized changes, synchronize the affected workbench, plan, role profiles, tests
   and evidence mapping before resuming or closing that item. Keep prior conditions and results with
   their applicable revision in existing history.
-- Quick Change records test impact, selected commands and reasons for omitted commands. Shared contracts, persistence/migration, security/permissions and cross-module changes require
-  coverage of the affected compatibility and safety boundaries; broaden verification when impact
-  cannot be bounded, without automatically rerunning unrelated suites. Context compaction is required only for a real session
-  transfer, substantial context or a needed handoff; a short same-session path records its scope and
-  criteria without a no-op handoff block.
+- Quick Change records the bounded change, checks performed and observed outcome. Choose coverage
+  by actual impact, including when one fix spans modules. Escalate changes to shared contracts,
+  migrations, permission boundaries or outcomes that cannot be verified locally. Add a handoff
+  when another session or role needs to continue the work.
 - The implementation session carries one continuous goal: advance the Feature to
   `ready-to-merge / ready`. Update it once when new evidence changes the status, never create a
   second goal, never emit a next-session handoff mid-workflow, and complete it only after the
@@ -181,7 +190,6 @@ authority stays with the feature-workspace tools and documentation named by
 | Value | Read from | Effect |
 | --- | --- | --- |
 | `workflow.scope_gate.enabled` | `workflow-profile.md` | whether Scope Gate blocks discussion entry |
-| `workflow.scope_gate.split_default` | `workflow-profile.md` | whether a `split-default` score defaults to splitting |
 | `workflow.quick_change` | `workflow-profile.md` | whether the bounded quick-change path exists at all |
 | `workflow.review_required` | `workflow-profile.md` | whether independent review is mandatory |
 | `workflow.verification_separate` | `workflow-profile.md` | whether verification runs in a separate session |
@@ -189,6 +197,9 @@ authority stays with the feature-workspace tools and documentation named by
 | `workflow.initiative_integration_required` | `workflow-profile.md` | whether Initiative integration evidence is a merge precondition |
 | `workflow.process_workspaces` | `workflow-profile.md` | explicit additional Wiki-relative process roots; built-in roots stay excluded |
 | `verification.evidence_root` | `workflow-profile.md` | where immutable integration evidence is written |
+
+Existing configuration may still include `workflow.scope_gate.split_default` for compatibility.
+New templates omit it. It has no effect on delivery-outcome Scope Gates.
 
 ## Change Surface
 

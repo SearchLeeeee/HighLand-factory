@@ -1,211 +1,101 @@
 ---
 name: hl-quick-change
-description: Handle bounded bugfixes and detail adjustments with a hard-gate scope check, lightweight feasibility review, one-question-at-a-time grilling, repeatable verification, and automatic escalation when the work outgrows the lightweight path.
+description: Handle one bounded bugfix or detail adjustment with local, repeatable verification. Clarify material ambiguity and escalate when the change crosses a governed boundary.
 ---
 
 # Quick Change
 
-On an initialized work repo run `factory resolve --work <WORK_ROOT> --json`, read `<wiki>/README.md` first, then the current responsibility’s page in `<role_memory>/` if present. Use the returned paths and follow `<FACTORY_ROOT>/skills/hl-workflow-governance/references/wiki-memory.md` for role routing and task experience.
+Use Quick for one bounded outcome that can be verified locally. That outcome may require edits
+across files or modules.
 
-## Questioning Style
+## Load factory context
 
-All user-facing questions must use Socratic questioning. Before asking, read
-`<FACTORY_ROOT>/skills/hl-workflow-governance/references/socratic-questioning.md`
-(relative to the located factory checkout during bootstrap). Follow that shared policy for
-chat, choice panels and workbench questions; preserve existing explicit authorization gates.
+1. Use the work repository's Git top-level, or the directory containing `.factory/`, as `WORK_ROOT`.
+   Read `.factory/local.yaml` and locate the configured factory and Python. If the file is missing
+   or unreadable, direct the user to `$hl-factory-init`.
+2. Run `factory resolve --work <WORK_ROOT> --json`. Read the resolved Wiki's `README.md` first, then
+   the page for the current responsibility in `<role_memory>/`, if present. Follow the
+   [Wiki memory routing reference](../hl-workflow-governance/references/wiki-memory.md).
+3. Read the workflow profile for paths, language, `workflow.quick_change`, security, review and
+   verification. Run `factory gate workspace --work <WORK_ROOT>` and
+   `factory gate wiki --work <WORK_ROOT>`. If the profile or a required gate fails, stop with the
+   concrete repair step. Use `$hl-factory-doctor` for a missing or unreadable profile.
+4. If `workflow.quick_change` is disabled, route changes through Initiative intake with
+   `$hl-feature-workspace` and `$hl-feature-discuss`. Route policy conflicts to
+   `$hl-workflow-governance`.
 
-Use this skill as the single entry point for small maintenance requests. It owns the lightweight
-record and the routing decision. It never creates or modifies a second lifecycle state machine.
+Use the applicable parts of [execution preparation](../hl-workflow-governance/references/execution-preparation.md).
+Debug recording defaults to off for each independent Quick request unless the opening request
+enables it. Apply the reference's recording and sealing rules when enabled.
 
-## Step 0 — Load factory context
+## Route the request
 
-1. Read `<work>/.factory/local.yaml`. If missing or unreadable, stop and tell the user to run
-   `$hl-factory-init` (or `factory init`); never guess a path or interpreter.
-2. Resolve `FACTORY_ROOT` (`factory_root`), `PYTHON` (`python`), and `WORK_ROOT` (the git
-   top-level, or the directory containing `.factory/`).
-3. Read `<workflow_profile>` under `WORK_ROOT`. It defines language, layout, the
-   quick-workspace root, `workflow.quick_change`, review and verification policy, and security
-   boundaries. If it is missing or unreadable, stop and tell the user to run `$hl-factory-doctor`.
-4. Run gates through the engine rather than composing paths: `factory gate workspace --work
-   <WORK_ROOT>` and `factory gate wiki --work <WORK_ROOT>`.
-5. If `workflow.quick_change` is false, do not open this path at all: route the request through
-   Initiative intake and decomposition with `$hl-feature-workspace` and `$hl-feature-discuss`.
-6. If the profile or config contradicts the request, route to `$hl-workflow-governance` instead of
-   improvising.
+An analysis-only or history request stays read-only. For an explicit history lookup, resolve the
+record ID under the active quick workspace's status directories or the configured read-only
+`retained_quick_workspace`.
 
-Fail closed: missing config, missing profile, a failing gate, or an unresolved language policy stops
-the skill with one concrete repair instruction.
+For a fix or adjustment, create one record under `<quick_workspace>/active/<id>.md` using
+[the record template](references/quick-record-template.md). Keep the same ID throughout. Check the
+observed behavior and the change's actual impact before editing.
+Escalate when any of the following applies:
 
-For execution prerequisites, use `<FACTORY_ROOT>/skills/hl-workflow-governance/references/execution-preparation.md`.
-Each independent Quick Change starts with debug off unless its opening request explicitly
-enables recording. Apply the same reference's handoff and final sealing rules when enrolled.
-Keep preparation and reusable results in this request's existing record/handoff; use only applicable
-checks and pass them forward on escalation. A nested skill or new role does not by itself require
-another setup, report or complete survey. Review, separated verification and required gates remain.
+- The request combines independent outcomes or separately releasable changes.
+- It changes a public or shared contract, requires data migration, or changes security, privacy,
+  permissions, shared infrastructure, or a production write boundary.
+- It changes lifecycle, workflow governance, or long-term authority rules.
+- It requires Initiative-level integration testing, cannot be verified with repeatable local evidence,
+  or leaves material behavior, compatibility or failure semantics unresolved after focused inquiry.
 
-## Required Reading
+Read the Feature workspace's `README.md` and the receiving skill when escalating. Route technical or
+value uncertainty to `$hl-feasibility-grill` first. Route an understood change beyond Quick's scope
+to Feature intake and discussion. If scope grows during implementation, stop Quick implementation.
+Record the trigger, the usable evidence, what remains and the next skill in the same record, set
+`status: escalated` and `scope_verdict: escalate`, and move it to `escalated/`. The receiving
+workflow owns Initiative and Feature state.
 
-At the start of a new request, read:
+## Make and verify the change
 
-1. The long-term wiki entry point: `<wiki>/README.md`.
-2. `<feature_workspace>/README.md` when judging escalation or handing off to the heavy workflow.
-3. `<FACTORY_ROOT>/skills/hl-workflow-governance/references/socratic-questioning.md` for the
-   shared Socratic, one-question-at-a-time behaviour.
-4. The feasibility or feature-discussion skill only when routing to that heavy workflow.
+A clear request to fix or adjust authorizes ordinary local implementation. If inspection leaves a
+material ambiguity about behavior or authorization, ask the focused question needed to resolve it.
+Follow the [shared questioning policy](../hl-workflow-governance/references/socratic-questioning.md)
+when asking, and wait before taking a step that depends on the answer. Reuse settled decisions and
+authorization. For frontend work, use an already confirmed design or sufficiently precise written
+requirements. If a material design choice remains open, use the
+[frontend design discussion](../hl-workflow-governance/references/frontend-page-design.md).
 
-The quick workspace is process material. Exclude it from long-term memory, default context discovery,
-indexes, graph and MOC navigation, and routine wiki searches, exactly as the feature workspace is
-excluded. Do not treat a quick record as current system authority.
+When the change fits Quick, set `scope_verdict: lightweight` and record the requested outcome,
+the bounded change and what counts as passing. Add the actual checks, observed results and final
+outcome as work proceeds. Add a transfer section only when there is a real handoff. Reuse relevant
+preparation and evidence in that record. Quick records are process material and stay outside
+default Wiki context, memory, indexes and MOC navigation.
 
-## Entry And Routing
+Select checks based on the affected behavior and the configured verification policy. Use a repeatable
+reproduction and regression check for a bug when available, or a repeatable targeted test, static
+check or manual path suited to the change. Record the actual commands or steps, relevant environment,
+and results, with log or screenshot references when needed. For a confirmed design, compare the
+running page against the covered version, viewport and states. Run configured review and independent
+verification when required, in the prescribed order. Apply broader configured checks when needed to
+prove the outcome.
 
-Create `<quick_workspace>/active/<id>.md` immediately at intake, resolving the path from
-`WORK_ROOT` and the profile's quick-workspace root. Use an ID such as `quick-YYYYMMDD-###` and
-preserve it for the request lifetime.
+Keep insufficient or unsuccessful verification in `verification` or `blocked` and record the
+specific result or blocker. After required verification passes, set `status: completed` and move the
+record to `completed/`. Write terminal routing metadata before moving the file. Terminal records
+take append-only corrections and evidence. Read older sections and any existing `Final State`
+addendum as recorded, using the latest explicit correction when it supersedes earlier metadata.
 
-For an explicit history question, resolve the exact ID under the status directories of the
-active quick workspace and, if configured, `retained_quick_workspace`. Retained records are
-read-only. Intake and status transitions use only the active quick workspace.
+## Deliver
 
-Run a hard-gate scope check before implementation. Escalate immediately if any of these apply:
+If a lasting Wiki fact changed, record the fact and any candidate authority path in the same record.
+For an accepted draft design, preserve its version and main design destination for the relevant
+handoff, including on escalation. Run a user-authorized semantic Wiki merge through
+`$hl-wiki-merge`; escalated requests use the Feature workflow's merge. A validation failure leaves
+the staged evidence available for recovery.
 
-- multiple independent business goals, domains, modules, or independently releasable changes;
-- data migration, a public or shared API or contract change, a permission or security boundary
-  change, or shared infrastructure change;
-- a lifecycle, workflow-governance or long-term authority-rule change;
-- Initiative-level integration testing, or a change that cannot be proved by local repeatable
-  verification;
-- unresolved value, behaviour, compatibility or failure semantics that require broad discovery.
-
-If the hard gate is clear, run the lightweight feasibility review. Use a small complexity score as
-supporting evidence, never as a waiver for a hard gate. Keep the request lightweight only when it is
-one coherent bugfix or adjustment with a bounded file or module surface and local verification.
-
-When escalation is required:
-
-1. Stop lightweight implementation.
-2. Complete the record's `Scope Gate`, `Escalation Handoff` and evidence sections.
-3. Move the same record from `active/` to `escalated/`.
-4. Set `status: escalated`, `scope_verdict: escalate`, and `next_skill` to the feasibility or
-   feature-discussion skill.
-5. Route technical or value uncertainty first to feasibility review; route an already-understood but
-   oversized change to feature discussion; chain them when both conditions apply.
-
-The heavy workflow owns all Initiative and Feature state, Scope Gate re-evaluation, dependency and
-wave registration, and subsequent authority decisions. The quick record is a handoff, never a
-lifecycle authority.
-
-## Feasibility And Grill
-
-The lightweight feasibility review must cover value and problem reality, available code and data,
-impact and compatibility, security, privacy and project-specific risk categories named in the
-profile, repeatable testing, rollback and failure handling, and continued lightweight eligibility.
-
-After feasibility is viable, use Socratic questioning one question at a time until shared
-understanding is reached. Start from the reported behaviour, examine assumptions and evidence,
-and trace consequences; follow the actual answers without leading the user to a preferred fix.
-Do not impose a fixed number of questions. Even a one-file change enters this gate. Code
-inspection and agent inference do not count as user confirmation. Resolve at minimum:
-
-- observed behaviour, reproduction conditions, and desired behaviour;
-- exact change points and explicit non-goals;
-- affected files, modules and ownership boundaries;
-- failure paths, compatibility and rollback behaviour;
-- acceptance criteria and repeatable verification commands;
-- the intended wiki target domain or document, and residual risks.
-
-For a frontend page adjustment, start the grill with the [frontend page design discussion](../hl-workflow-governance/references/frontend-page-design.md). Carry the confirmed boards and covered states, or the user's choice to skip the mockup, in the existing change points and acceptance criteria. Reuse this decision if the request escalates.
-
-If answers reveal a hard-gate condition, stop the grill as a lightweight activity and escalate. Do
-not change code before the user and the agent share the same change boundary. If the user has not
-answered the current grill question, remain in `grilling`; never proceed on silence or on an assumed
-recommendation. The record must identify which required points the user explicitly confirmed and
-which were marked not applicable with a reason.
-
-At grill completion, record the confirmed scope, acceptance criteria and verification commands.
-Use a `context_compaction` block and perform a compaction/handoff only when implementation will
-cross sessions, the context is substantial, or a real handoff is needed. For short, self-contained
-work continuing in the same session, record `handoff required: no` with a brief reason and proceed
-without a compaction step. When a handoff is needed but native compaction is unavailable, the fixed
-block is the handoff; record that explicitly. A required but missing handoff blocks implementation.
-
-## Record Contract
-
-Use `references/quick-record-template.md`. The frontmatter `status` is a document progress marker
-only; it is not a replacement for `feature_workspace.py` or any other lifecycle authority.
-
-Allowed `status` values:
-
-`draft`, `grilling`, `ready-for-implementation`, `implementing`, `verification`, `completed`,
-`escalated`, `blocked`.
-
-Track `wiki_merge_readiness` separately: `ready`, `needs-target`, or `blocked`. `completed` means
-implementation and verification are complete; it does not mean the wiki merge has happened.
-
-Create the record at intake, append decisions and evidence as the work proceeds, and move it to
-`completed/` only after verification. Move it to `escalated/` when the heavy workflow takes over.
-After `completed` or `escalated`, use append-only addenda; never rewrite the original decision or
-evidence. Every terminal record ends with one explicit `Final State` addendum containing the current
-`status`, `scope_verdict` and `wiki_merge_readiness`; earlier stale values are superseded there.
-
-## Implementation And Verification
-
-When the user asked for a fix or adjustment, implementation may begin automatically after the grill
-when the scope is confirmed. Analysis-only requests stop after discussion. If the task crosses
-sessions, begin implementation from its recorded handoff.
-
-Every request needs at least one repeatable verification artefact:
-
-- bugfix: a failing reproduction or regression test plus the passing result;
-- detail adjustment: a targeted test, static check, or reproducible manual verification;
-- interaction change: the viewport and interaction path, with screenshots or equivalent persistent
-  evidence when useful;
-- documentation or configuration: format, reference, schema or consistency checks;
-- environment limitation: the exact steps, environment, observation and residual risk; keep
-  `blocked` when the result is not sufficient.
-
-When a Penpot design was confirmed, implement against it and record the runtime comparison in Verification Evidence. With no approved mockup, use the agreed written checks.
-
-Select the final test commands by documented impact. Record the affected surfaces, commands run, and
-each omitted configured test command with why the change cannot affect it. Run full verification for
-shared contracts, persistence or migration, security/permissions, cross-module changes, or when the
-impact cannot be bounded. For an isolated change, run the directly affected suite plus any relevant
-compatibility checks; do not rerun unrelated suites only to satisfy a blanket count.
-
-On failure, remain in `verification` or `blocked`. If implementation reveals new scope, stop and
-escalate. Never mark `completed` with missing or failed evidence. Use the profile's configured
-commands; never invent a command and claim verification.
-
-## Wiki Handoff
-
-Before completion, record at least the target domain and the candidate authoritative document in
-`wiki_targets`. If the target is undecided, use `wiki_merge_readiness: needs-target`; do not create a
-new authority document in this skill.
-
-For an accepted design edit, include the temporary board/version and its main design destination in the handoff, including on escalation. The Wiki merge owner uses these references to merge and verify the design before writing the long-term Wiki.
-
-The quick skill produces staged source only. A user-authorized wiki update must run through
-`$hl-wiki-merge` for the semantic merge, MOC updates, full validation, retained-history handling and
-authority switch. A validator failure leaves the staged record intact and does not switch authority.
-Escalated requests are merged through the heavy Feature workflow instead of directly from the quick
-record. If the merge would require changing a validator, an exclusion rule, a lifecycle rule or any
-other governance behaviour, stop the quick change and route that maintenance through
-`$hl-workflow-governance`; never modify governance machinery as part of a quick merge.
-
-## Authorization Boundaries
-
-A user request to fix or adjust authorizes ordinary local implementation after the grill handoff.
-Wiki merge, push, deletion, broad refactoring and heavy-workflow implementation follow their own
-authorization rules and owning skills.
-
-Once verification passes and the quick record reaches `completed`, apply the
+Apply the
 [Quick Change delivery commit checkpoint](../hl-workflow-governance/references/commit-boundaries.md)
-and include the revision or concrete commit blocker in the result.
+after completion and report the revision or concrete blocker. Wiki merges, pushes, deletions and
+heavy implementation retain their existing authorization boundaries.
 
-## Language
-
-Talk to the user in their language. For any persisted document, use `project.language.docs` when the
-profile sets it, otherwise match the user's language. Keep IDs, keys, paths, status values, verdict
-labels and skill names in their stable ASCII form.
-
-When the request produces a reusable observation, capture it beside the task at `<quick_workspace>/tasks/<id>/experience.md` or `experience-<subtask>.md`. The ID remains stable as the existing status record moves; read these candidates during the targeted Wiki handoff.
+Talk to the user in their language. Persist prose in `project.language.docs` when configured,
+otherwise use the user's language. Keep IDs, keys, paths, status values and skill names in stable
+ASCII form.

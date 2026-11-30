@@ -65,7 +65,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "isolated_env": "local",
     },
     "workflow": {
-        "scope_gate": {"enabled": True, "split_default": True},
+        "scope_gate": {"enabled": True},
         "quick_change": True,
         "review_required": True,
         "verification_separate": True,
@@ -348,9 +348,10 @@ def validate_config(config: dict[str, Any]) -> tuple[list[str], list[str]]:
         if not isinstance(scope_gate, dict):
             errors.append("workflow.scope_gate must be a mapping")
         else:
-            for key in ("enabled", "split_default"):
-                if not isinstance(scope_gate.get(key), bool):
-                    errors.append(f"workflow.scope_gate.{key} must be a boolean")
+            if not isinstance(scope_gate.get("enabled"), bool):
+                errors.append("workflow.scope_gate.enabled must be a boolean")
+            if "split_default" in scope_gate and not isinstance(scope_gate["split_default"], bool):
+                errors.append("workflow.scope_gate.split_default must be a boolean")
 
     security = config.get("security")
     if not isinstance(security, dict):

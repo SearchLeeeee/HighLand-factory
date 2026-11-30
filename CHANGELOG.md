@@ -4,6 +4,9 @@ All notable changes to HighLand-factory are documented here. Format: Keep a Chan
 
 ## [Unreleased]
 
+- New Initiative inventories may contain one complete Leaf. Additional Leaves record their delivery or isolation boundary. High complexity calls for a targeted acceptance check, and structural gates still require splitting or resolution. Previously finalized inventories keep their original validation.
+- Quick Changes can span modules within one locally verifiable outcome. Clear requests proceed directly to a fix and verification. The short record carries optional handoff or Wiki details when relevant.
+
 ### Added
 - Frontend page changes now start with a Penpot UI/UX discussion. Missing projects or boards can be created or skipped. Confirmed designs carry through frontend implementation, review and visual acceptance. Accepted draft changes are merged into the main Penpot design and verified there before the Wiki merge. Work without a mockup uses its written criteria.
 - **Coding discipline block** (`templates/workspace/wiki/code-ai/_blocks/coding-discipline.md.tmpl`): the implementation order and code-quality discipline the workflow previously left implicit — decision in one place, data shape before logic, failing-test-first order, attack the premise, subtract before adding, root-cause fixes, verifiable units, behaviour-level tests, quantitative gates, the three-step refactor, boundary and type discipline, idempotence, dead-code removal, and the closing habits (log, context, cleanup). It is registered in five places at once (block list, both manifests, the manifest enumeration, the owner profile template) and referenced by `hl-feature-profile-generate`, so feature implementation and review profiles cite it instead of restating it. The block defines *how to write and in what order*; `testing-quality-gate` keeps defining *what to test and at which layer*.

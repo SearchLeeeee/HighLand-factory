@@ -72,7 +72,13 @@ necessary, and preserve existing lifecycle, review, verification and authorizati
 - Integration matrices preserve confirmed same-object/artifact/session/sequence requirements;
   historical capability evidence cannot relax those conditions.
 
-- Complete Initiative inventory, dependency/wave registration and Scope Gate before Leaf discussion.
+- Start Initiative intake with one concrete end-to-end acceptance scenario. One complete F01 can
+  deliver the entire Initiative. Use the Scope Gate to resolve blockers and establish delivery
+  boundaries before assigning F IDs, then register dependencies and waves and finalize before
+  Leaf discussion.
+- For Quick Change, define scope, fix and verify. Ask only about material ambiguities affecting
+  implementation, acceptance or authorization. Update the Wiki when current authority needs to
+  change.
 - For page changes, use the [frontend page design rules](frontend-page-design.md) before settling implementation details. Carry any changed draft and its main board destination through the handoff so the merge owner can apply and verify the accepted design before writing the Wiki.
 - After discussion approval, completed implementation documents lead automatically to Code AI
   profile generation in the same session, with no further phase confirmation. Preserve the

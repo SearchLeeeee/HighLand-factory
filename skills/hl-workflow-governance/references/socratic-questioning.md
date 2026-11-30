@@ -5,6 +5,10 @@ feasibility, decomposition, Feature discussion, quick changes, implementation cl
 review, verification, maintenance and optional packs. It applies to chat, choice panels and
 questions written into a workbench. Read it before asking the user a workflow question.
 
+For Quick Change, a clear request to fix or adjust authorizes in-scope local implementation.
+Ask only when a material question about behavior or authorization remains after inspecting the
+evidence. Apply the questioning method to that issue and continue once it is resolved.
+
 ## Method
 
 - Inspect available evidence first. Do not ask the user to rediscover repository facts.

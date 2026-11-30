@@ -32,7 +32,7 @@ lifecycle state machine.
    If it is missing or unreadable, stop and tell the user to run `$hl-factory-doctor`.
 4. Run gates through the engine rather than composing paths by hand:
    `factory gate workspace --work <WORK_ROOT>` and `factory gate wiki --work <WORK_ROOT>`.
-5. Take policy values (scope gate, split default, quick change, review required, verification
+5. Take policy values (scope gate, quick change, review required, verification
    separate, merge authorization, Initiative integration required, evidence root) from
    `workflow-profile.md` / `.factory/factory.yaml`. Never assume a default.
 6. If the profile or config disagrees with what the user is asking for, treat the config as
@@ -170,14 +170,22 @@ A delegated answer is never authority by itself.
 
 ## Required Initiative Intake Gate
 
-Creating an Initiative is followed by initial decomposition, not by an Initiative-wide discussion
-in a broad F01. Before any detailed Feature discussion:
+Before detailed Feature discussion, establish the initial delivery boundaries:
 
-1. Register the complete initial Feature inventory with stable F IDs, `depends_on` and `wave`.
-2. Run Scope Gate for every candidate.
-3. Split every `must-split` candidate before discussion. Retain `split-default` only with a
-   non-empty `scope_gate.indivisibility_reason`.
-4. Run `feature_workspace.py finalize-decomposition`.
+1. Start with one concrete end-to-end acceptance scenario. One complete F01 can deliver the
+   entire Initiative. Add a Leaf for independent delivery value, distinct business acceptance, or
+   necessary risk or authorization isolation. Keep layers, files, roles, parallel tasks and
+   size-driven work inside the Leaf.
+2. Run Scope Gate for each candidate. Any hard gate yields `must-split` at any score. Split along
+   an actual delivery boundary or resolve the blocker first. With no hard gates, every score
+   yields `leaf`; totals of 14–24 require `scope_gate.risk_check` describing concrete additional
+   acceptance.
+3. Allocate stable F IDs once boundaries are established. Record `depends_on`, `wave`,
+   `scope_gate.acceptance_scenario` for every active Leaf and `scope_gate.split_reason` for
+   every additional F after the first.
+4. Run `feature_workspace.py finalize-decomposition` to stamp the new inventory with
+   `initial_decomposition.scope_policy: delivery-outcome`. Completed inventories without a
+   marker retain legacy validation.
 5. Route only the first dependency-ready Leaf into discussion.
 
 Before that discussion, check whether other Leaf Features are parallelizable at that moment (satisfied
@@ -189,8 +197,8 @@ carries one continuous goal: advance the Feature to `ready-to-merge / ready`. A 
 isolation only and never merges back to `repo.default_branch` before that state.
 
 The validator and transition commands fail closed when decomposition is incomplete, the candidate
-is not a Leaf, or the candidate is not discussion-admissible. Mandatory splitting is a workflow
-action performed now, not a question deferred into business discussion.
+is not a Leaf, or the candidate is not discussion-admissible. Complete any required split or
+blocker resolution before detailed business discussion.
 
 ## Required Documents-To-Profiles Continuation
 
@@ -262,8 +270,11 @@ in the feature workspace; current canonical facts belong in the current or domai
   returns only the compact handoff. The main session must not load retained material.
 - Canonical authority documents never contain feature/initiative IDs, retained paths or reverse
   history links.
+- Quick Change defines scope, fixes the issue and verifies the result. Ask only when a material
+  ambiguity changes the implementation, acceptance or authorization. Update the long-term Wiki
+  through its governed path when current authority needs to change.
 - A quick-change record is process material, never lifecycle authority. When a hard gate fires,
-  the record escalates to the feature workflow instead of stretching its own boundary.
+  escalate to the feature workflow.
 - When `workflow.quick_change` is false, do not open the lightweight path at all; route the
   request through intake and decomposition.
 

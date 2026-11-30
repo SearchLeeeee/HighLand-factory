@@ -50,6 +50,7 @@ STATES = {
 CONSISTENCY_DIMENSIONS = ("business", "architecture", "contract", "code", "testing")
 CONSISTENCY_STATUSES = {"pending", "in-progress", "aligned", "blocked"}
 CONSISTENCY_ENFORCED_PHASES = set(PHASES[PHASES.index("implementation-docs"):])
+DELIVERY_OUTCOME = "delivery-outcome"
 
 
 def consistency_matrix_errors(
@@ -138,6 +139,7 @@ def transition_feature(
     next_action: dict[str, str] | None = None,
     blocked_by: list[str] | None = None,
     initial_decomposition_complete: bool | None = None,
+    initiative: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if state not in STATES:
         raise ValueError(f"invalid state: {state}")
@@ -154,7 +156,7 @@ def transition_feature(
         <= PHASES.index(target_phase)
     )
     if entering_discussion:
-        entry_errors = discussion_entry_errors(feature)
+        entry_errors = discussion_entry_errors(feature, initiative)
         if entry_errors:
             raise ValueError("; ".join(entry_errors))
         if initial_decomposition_complete is not True:
@@ -177,11 +179,30 @@ def transition_feature(
     return updated
 
 
-def scope_verdict(scores: list[int], hard_gates: list[str]) -> str:
-    if len(scores) != 8 or any(score < 0 or score > 3 for score in scores):
+def legacy_scope_inventory(initiative: dict[str, Any]) -> bool:
+    inventory = initiative.get("initial_decomposition")
+    return (
+        isinstance(inventory, dict)
+        and inventory.get("status") == "completed"
+        and "scope_policy" not in inventory
+    )
+
+
+def scope_verdict(scores: list[int], hard_gates: list[str], *, legacy: bool = False) -> str:
+    if (
+        not isinstance(scores, list)
+        or len(scores) != 8
+        or any(type(score) is not int or not 0 <= score <= 3 for score in scores)
+    ):
         raise ValueError("scope scores must contain eight values from 0 through 3")
+    if not isinstance(hard_gates, list) or not all(
+        isinstance(gate, str) and gate.strip() for gate in hard_gates
+    ):
+        raise ValueError("scope hard_gates must be a list of non-empty split reasons")
     if hard_gates:
         return "must-split"
+    if not legacy:
+        return "leaf"
     total = sum(scores)
     if total <= 8:
         return "leaf"
@@ -190,7 +211,7 @@ def scope_verdict(scores: list[int], hard_gates: list[str]) -> str:
     return "must-split"
 
 
-def discussion_entry_errors(feature: dict[str, Any]) -> list[str]:
+def discussion_entry_errors(feature: dict[str, Any], initiative: dict[str, Any] | None = None) -> list[str]:
     """Return fail-closed errors for a Feature entering discussion."""
     errors: list[str] = []
     if feature.get("leaf") is not True:
@@ -199,8 +220,11 @@ def discussion_entry_errors(feature: dict[str, Any]) -> list[str]:
     if not isinstance(gate, dict):
         errors.append("scope_gate is missing")
         return errors
+    legacy = legacy_scope_inventory(initiative or {})
+    scores = gate.get("scores")
+    hard_gates = gate.get("hard_gates", [] if legacy else None)
     try:
-        expected = scope_verdict(gate.get("scores", []), gate.get("hard_gates", []))
+        expected = scope_verdict(scores, hard_gates, legacy=legacy)
     except ValueError as exc:
         errors.append(str(exc))
         return errors
@@ -215,6 +239,17 @@ def discussion_entry_errors(feature: dict[str, Any]) -> list[str]:
             errors.append(
                 "split-default scope_gate requires a written indivisibility_reason before discussion"
             )
+    elif not legacy:
+        fields = ["acceptance_scenario"]
+        if sum(scores) >= 14:
+            fields.append("risk_check")
+        inventory = (initiative or {}).get("initial_decomposition")
+        ids = inventory.get("feature_ids") if isinstance(inventory, dict) else None
+        if isinstance(ids, list) and ids and feature.get("id") != ids[0]:
+            fields.append("split_reason")
+        for field in fields:
+            if not isinstance(gate.get(field), str) or not gate[field].strip():
+                errors.append(f"scope_gate requires a written {field}")
     return errors
 
 
@@ -231,10 +266,14 @@ def initial_decomposition_errors(
         and PHASES.index(feature["phase"]) >= PHASES.index("discussion")
         for feature in features
     )
+    decomposition = initiative.get("initial_decomposition")
+    if isinstance(decomposition, dict) and "scope_policy" in decomposition:
+        if decomposition["scope_policy"] != DELIVERY_OUTCOME:
+            return ["initial decomposition has an unknown scope_policy"]
+        required = required or decomposition.get("status") == "completed"
     if not required and not discussion_started:
         return []
 
-    decomposition = initiative.get("initial_decomposition")
     if not isinstance(decomposition, dict) or decomposition.get("status") != "completed":
         return ["initial decomposition is not completed"]
 
@@ -258,7 +297,7 @@ def initial_decomposition_errors(
         if feature.get("state") in {"completed", "cancelled", "superseded"}:
             continue
         errors.extend(
-            f"{feature_id}: {error}" for error in discussion_entry_errors(feature)
+            f"{feature_id}: {error}" for error in discussion_entry_errors(feature, initiative)
         )
     return sorted(set(errors))
 
@@ -602,6 +641,22 @@ def apply_transition(
         if enclosing_registry.is_file() and retained_registry_for(enclosing_registry) == enclosing_registry:
             raise ValueError("the retained Feature workspace is read-only")
     feature = load_yaml(feature_path)
+    initiative = None
+    if phase == "discussion" and feature.get("phase") in PHASES[:PHASES.index("discussion")]:
+        if registry_path is None:
+            raise ValueError("--registry is required when entering discussion")
+        registry = load_registry(registry_path)
+        initiative = next(
+            (parent for parent in registry["initiatives"]
+             if any(child.get("id") == feature.get("id") for child in parent.get("features", []))),
+            None,
+        )
+        if initiative is None:
+            raise ValueError("feature is not registered under an Initiative")
+        errors = initial_decomposition_errors(initiative, required=True)
+        if errors:
+            raise ValueError("; ".join(errors))
+        initial_decomposition_complete = True
     updated = transition_feature(
         feature,
         phase=phase,
@@ -609,6 +664,7 @@ def apply_transition(
         next_action=next_action,
         blocked_by=blocked_by,
         initial_decomposition_complete=initial_decomposition_complete,
+        initiative=initiative,
     )
     if registry_path is not None:
         registry = load_registry(registry_path, overrides={feature_path.resolve(): updated})
@@ -888,7 +944,7 @@ def validate_registry(registry: dict[str, Any]) -> list[str]:
             if phase in PHASES[PHASES.index("discussion"):] and not terminal:
                 errors.extend(
                     f"{feature_id}: {error}"
-                    for error in discussion_entry_errors(feature)
+                    for error in discussion_entry_errors(feature, initiative)
                 )
             if phase in CONSISTENCY_ENFORCED_PHASES and not terminal:
                 manifest_path = evidence_manifest_path(feature)
@@ -1051,6 +1107,12 @@ def _dispatch(args: argparse.Namespace) -> int:
             "status": "completed",
             "feature_ids": sorted(feature["id"] for feature in active_features),
         }
+        if not legacy_scope_inventory(initiative):
+            previous = initiative.get("initial_decomposition")
+            if previous is not None and not isinstance(previous, dict):
+                print("ERROR: initial decomposition must be a mapping", file=sys.stderr)
+                return 1
+            record["scope_policy"] = (previous or {}).get("scope_policy", DELIVERY_OUTCOME)
         initiative["initial_decomposition"] = record
         errors = validate_registry(registry)
         errors.extend(
@@ -1109,45 +1171,6 @@ def _dispatch(args: argparse.Namespace) -> int:
                 )
                 return 1
             next_action = {"skill": args.next_skill, "instruction": args.next_instruction}
-        feature = load_yaml(args.feature)
-        target_phase = args.phase or feature.get("phase")
-        entering_discussion = (
-            feature.get("phase") in PHASES
-            and target_phase in PHASES
-            and PHASES.index(feature["phase"]) < PHASES.index("discussion")
-            <= PHASES.index(target_phase)
-        )
-        initial_decomposition_complete: bool | None = None
-        if entering_discussion:
-            if args.registry is None:
-                print(
-                    "ERROR: --registry is required when entering discussion",
-                    file=sys.stderr,
-                )
-                return 1
-            registry = load_registry(args.registry)
-            initiative = next(
-                (
-                    item
-                    for item in registry.get("initiatives", [])
-                    if any(
-                        candidate.get("id") == feature.get("id")
-                        for candidate in item.get("features", [])
-                    )
-                ),
-                None,
-            )
-            if initiative is None:
-                print("ERROR: feature is not registered under an Initiative", file=sys.stderr)
-                return 1
-            decomposition_errors = initial_decomposition_errors(
-                initiative, required=True
-            )
-            if decomposition_errors:
-                for error in decomposition_errors:
-                    print(f"ERROR: {error}", file=sys.stderr)
-                return 1
-            initial_decomposition_complete = True
         try:
             updated = apply_transition(
                 args.feature,
@@ -1155,7 +1178,6 @@ def _dispatch(args: argparse.Namespace) -> int:
                 phase=args.phase,
                 next_action=next_action,
                 blocked_by=args.blocked_by,
-                initial_decomposition_complete=initial_decomposition_complete,
                 registry_path=args.registry,
                 dry_run=args.dry_run,
             )

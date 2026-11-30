@@ -34,7 +34,7 @@ A new page lookup includes the Features mapped to its sections. A lookup with an
 requires that anchor. Initiative evidence without a Feature routing record keeps its own
 evidence reference.
 
-When an observation could change a future action, use the existing task's writable process root. Write `experience.md` or, for independent subtasks, `experience-<subtask>.md` only as needed. Use a few lines identifying the observed fact and evidence reference, any hypothesis separately, and a suggested check. Feature and Initiative owners use the relevant Feature or Initiative root, refactoring owners the run root, and Quick owners `<quick_workspace>/tasks/<id>/` even when the status record moves. There is no shared intake directory. A read-only answer or a conversation with no task workspace reports the observation to the user, who decides whether to save it. Never modify a sealed task.
+When an observation could change a future action, use the existing task's writable process root. Write `experience.md` or, for independent subtasks, `experience-<subtask>.md` only as needed. Use a few lines identifying the observed fact and evidence reference, any hypothesis separately, and a suggested check. Feature and Initiative owners use the relevant Feature or Initiative root and refactoring owners the run root. Quick owners capture applicable lasting facts in the existing Quick record; include prior experience files under `<quick_workspace>/tasks/<id>/` when reading an older handoff. There is no shared intake directory. A read-only answer or a conversation with no task workspace reports the observation to the user, who decides whether to save it. Never modify a sealed task.
 
 ## Assess and adopt
 

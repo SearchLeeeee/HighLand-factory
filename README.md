@@ -196,7 +196,7 @@ flowchart TB
     IM --> WM["$hl-wiki-merge<br/>语义合并 + 全量 wiki 校验 + 权威切换"]
     WM --> AUTH["长期 wiki 成为唯一权威"]
     QC -->|"触发硬门槛，自动升级"| FG
-    QC --> QDONE["quick 记录 + 验证证据 + wiki 目标"]
+    QC --> QDONE["定范围 → 修复 → 验证<br/>按需更新长期 Wiki"]
 ```
 
 要点：
@@ -224,7 +224,7 @@ sequenceDiagram
     G-->>S: PASS
     S->>U: 逐题拷问（一次一个，带推荐与取舍）
     U-->>S: 回答
-    S->>W: 创建 I001 + 初始分解 F01/F02 + Scope Gate
+    S->>W: 创建 I001 + 按验收场景确定 F01 + Scope Gate
     S->>G: finalize-decomposition + gate
     G-->>S: PASS
     S-->>M: 交接第一个 dependency-ready Leaf
@@ -263,14 +263,14 @@ sequenceDiagram
 结束时你会拿到一个 verdict（`Feasible` / `Conditionally feasible` / `Risky` / `Not feasible`）和交接提示词。可行时，这个 skill 会：
 
 1. 创建 Initiative（示例：`I001`，`wiki/feature-workspace/initiatives/initiative-i001-csv-export/`）；
-2. 建立**完整初始 Feature inventory**（示例：`I001-F01` 同步导出当前视图，`I001-F02` 异步导出大结果集，`depends_on: [I001-F01]`）；
-3. 对每个候选跑 Scope Gate，`must-split` 立即拆分；
-4. 跑 `finalize-decomposition` 封存 inventory，再运行 `factory gate workspace`；
+2. 从一个具体端到端验收场景出发，例如用户导出当前筛选视图，下载的 CSV 与视图中的行和列一致。一个完整的 `I001-F01` 就可以交付整个 Initiative。只有额外项有独立交付价值、独立业务验收，或必须隔离风险或授权时才另建 Leaf；实现层、文件、角色、并行工作和工作量留在 Leaf 内安排。
+3. 对每个候选跑 Scope Gate。硬门槛在任何分数下都是 `must-split`，沿实际交付边界拆分或先解决阻塞条件。没有硬门槛时所有分数都是 `leaf`，14–24 分须在 `scope_gate.risk_check` 简述具体的追加验收。确定边界后分配 F 编号并登记依赖和 wave。每个活动 Leaf 写 `scope_gate.acceptance_scenario`，首个 F 之后的每个 F 还需写 `scope_gate.split_reason`。
+4. 跑 `finalize-decomposition` 封存 inventory 并写入 `initial_decomposition.scope_policy: delivery-outcome`，再运行 `factory gate workspace`。已封存且没有标记的 inventory 继续沿用旧校验。
 5. 在回复中先给出所有当前 Leaf Feature 的 Mermaid 依赖拓扑图（含无依赖的 F、完整 ID、标题、wave 和首个 dependency-ready Leaf；箭头从前置 F 指向依赖它的 F），再给出一个可复制的交接 prompt，写明 Initiative、目标 Leaf、manifest 路径和必读的 prior constraints。图中的连线只取自最终校验通过的 `depends_on`，wave 仅作排期提示。
 
 若结论为 `Not feasible` 且未建立 Feature，交接会说明重启评审所需前提，以及尚无 F 依赖图；不会虚构分解。
 
-> 不允许创建一个宽泛的 F01 承载整个 Initiative 的讨论。可行性结论会作为 prior constraints 记录下来，后续讨论不得无新证据地重开。
+> 可行性结论会作为 prior constraints 记录下来，后续讨论不得无新证据地重开。
 
 #### 第 2 步：逐个 Leaf 讨论（`$hl-feature-discuss`）
 
@@ -350,7 +350,7 @@ Feature 不会停在 `implementation / completed` 或 `review / completed`：最
 
 #### 第 5 步：其余 Leaf 与 Initiative 集成（`$hl-initiative-merge`）
 
-`I001-F02` 走同样的讨论 → profiles → 实现流程。当所有未取消、未替代的 Leaf 都是 `ready-to-merge / ready` 后：
+如果 Initiative 有其他 Leaf，它们走同样的讨论 → profiles → 实现流程。当所有未取消、未替代的 Leaf 都是 `ready-to-merge / ready` 后：
 
 ```text
 $hl-initiative-merge I001
@@ -398,7 +398,7 @@ $hl-wiki-merge <feature-root>
 | Initiative 集成 | `$hl-initiative-merge` | 集成证据、PASS | `initiative-merge-ready` |
 | 长期合并 | `$hl-wiki-merge` | 权威 wiki 更新、retained history、tombstone | 全量 `validate_llm_wiki` |
 | 进度查询 | `$hl-feature-progress` | 只读报告、下一会话提示词 | `gate workspace`（只读） |
-| 小改动 | `$hl-quick-change` | quick 记录、验证证据、wiki 目标 | 硬门槛自检 |
+| 小改动 | `$hl-quick-change` | quick 记录、验证证据、按需更新 Wiki | 硬门槛自检 |
 | 手动维护 | `$hl-refactor` | 扫描候选、用户选择、维护记录、代码/测试/当前态 Wiki 同步 | 全部 Initiative 闭环、选定范围与证据检查、原 Wiki gate |
 
 ### 3. Feature 生命周期状态机
@@ -440,12 +440,12 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-    A["小 bug / 细节调整"] --> B["$hl-quick-change<br/>建 quick 记录"]
+    A["小 bug / 细节调整"] --> B["$hl-quick-change<br/>界定范围"]
     B --> C{"硬门槛检查"}
-    C -->|"通过"| D["轻量可行性 + 逐题确认变更边界"]
-    D --> E["实现 + 可重复验证证据"]
+    C -->|"通过"| D["修复"]
+    D --> E["可重复验证"]
     E --> F{"证据充分？"}
-    F -->|"是"| G["completed<br/>记录 wiki target"]
+    F -->|"是"| G["完成<br/>按需更新长期 Wiki"]
     F -->|"否"| H["blocked / 继续验证"]
     C -->|"超界"| I["移入 escalated/<br/>转 $hl-feasibility-grill 或 $hl-feature-discuss"]
 ```
@@ -456,6 +456,7 @@ flowchart TD
 $hl-quick-change 修复报表日期筛选在月末差一天的问题
 ```
 
+- 范围明确时直接修复并验证。仅当疑问会影响实现、验收或授权时才提问。
 - 记录写到 `wiki/quick-workspace/active/quick-20261023-001.md`，完成后移入 `completed/`；
 - 只要触发数据迁移、公共契约/权限/安全边界、多业务目标、无法本地重复验证等硬门槛，就**立即升级**，把记录移入 `escalated/` 并转重流程；
 - quick 记录只是过程材料，不是生命周期权威；需要改长期 wiki 时仍然走 `$hl-wiki-merge`。

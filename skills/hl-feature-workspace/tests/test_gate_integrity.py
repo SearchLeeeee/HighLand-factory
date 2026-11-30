@@ -72,6 +72,66 @@ def transition(fw, workspace, *extra):
     ])
 
 
+def test_new_inventory_requires_a_boundary_per_extra_leaf_and_a_high_risk_check(fw, workspace):
+    registry, first_path = workspace
+    parent_path = first_path.parents[1] / "initiative.yaml"
+    parent = fw.load_yaml(parent_path)
+    del parent["initial_decomposition"]
+    second_path = first_path.with_name("second.yaml")
+    parent["features"].append({"id": "I007-F02", "manifest": "feature/second.yaml"})
+    fw.write_yaml(parent_path, parent)
+    feature = fw.load_yaml(first_path)
+    feature.update(phase="scope-gate", state="ready", next_action={"skill": "hl-feature-discuss", "instruction": "Discuss"})
+    feature["scope_gate"].update(scores=[2, 2, 2, 2, 2, 1, 1, 1], acceptance_scenario="Import a saved report into an existing library.")
+    fw.write_yaml(first_path, feature)
+    feature["id"] = "I007-F02"
+    gate = feature["scope_gate"]
+    gate.update(scores=[2, 2, 2, 2, 2, 2, 1, 1], acceptance_scenario="Restore an entire library on a clean machine.")
+    finalize = ["finalize-decomposition", "--registry", str(registry), "--initiative", "I007"]
+    original = parent_path.read_bytes()
+    for reason, check in [
+        ("", "Check that the restored library opens."),
+        ("Restoration also transfers the source library's decisions.", " "),
+    ]:
+        gate.update(split_reason=reason, risk_check=check)
+        fw.write_yaml(second_path, feature)
+        assert fw.main(finalize) == 1
+        assert parent_path.read_bytes() == original
+    gate["risk_check"] = "Interrupt a restore and verify the prior library is still usable."
+    fw.write_yaml(second_path, feature)
+    assert fw.main(finalize) == 0
+    assert fw.main(["validate", "--registry", str(registry)]) == 0
+    enter = ["transition", "--registry", str(registry), "--feature", str(first_path),
+             "--phase", "discussion", "--state", "ready", "--next-skill", "hl-feature-discuss",
+             "--next-instruction", "Discuss"]
+    assert fw.main(enter) == 0
+    first = fw.load_yaml(first_path)
+    for invalid in [
+        {"acceptance_scenario": ""},
+        {"scores": [False] * 8},
+        {"hard_gates": None},
+        {"hard_gates": ["An independent authorization is required."]},
+    ]:
+        candidate = {**first, "scope_gate": {**first["scope_gate"], **invalid}}
+        fw.write_yaml(first_path, candidate)
+        assert fw.main(["validate", "--registry", str(registry)]) == 1
+
+
+def test_existing_frozen_inventory_can_still_enter_discussion_and_refinalize(fw, workspace):
+    registry, path = workspace
+    parent_path = path.parents[1] / "initiative.yaml"
+    feature = fw.load_yaml(path)
+    feature.update(phase="scope-gate", state="ready", next_action={"skill": "hl-feature-discuss", "instruction": "Discuss"})
+    feature["scope_gate"].update(scores=[2, 1, 1, 1, 1, 1, 1, 1], verdict="split-default", indivisibility_reason="Same delivery.")
+    fw.write_yaml(path, feature)
+    original = fw.load_yaml(parent_path)["initial_decomposition"]
+    assert fw.main(["finalize-decomposition", "--registry", str(registry), "--initiative", "I007"]) == 0
+    assert fw.load_yaml(parent_path)["initial_decomposition"] == original
+    assert fw.main(["transition", "--registry", str(registry), "--feature", str(path),
+                    "--phase", "discussion", "--state", "ready", "--next-skill", "hl-feature-discuss",
+                    "--next-instruction", "Discuss"]) == 0
+
+
 @pytest.mark.parametrize("passed", [False, "false", "true", 1, None])
 def test_non_boolean_true_never_releases_ready_or_writes(fw, workspace, passed):
     _, path = workspace

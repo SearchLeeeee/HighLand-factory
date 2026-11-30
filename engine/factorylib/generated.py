@@ -236,7 +236,7 @@ class GeneratedBlocks:
         scope = workflow.get("scope_gate") or {}
         lines = [
             f"- scope_gate: {'on' if scope.get('enabled', True) else 'off'} "
-            f"(split_default: {scope.get('split_default', True)})",
+            "(delivery-outcome)",
             f"- quick_change: {workflow.get('quick_change', True)}",
             f"- review_required: {workflow.get('review_required', True)}",
             f"- verification_separate: {workflow.get('verification_separate', True)}",
