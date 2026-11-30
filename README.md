@@ -560,53 +560,12 @@ git pull --ff-only
 | `-Pull` / `--pull` | 先执行 `git pull --ff-only` 再同步 |
 | `-Work <path>` / `--work <path>` | 刷新指定 work repo（可多个） |
 | `-ApplyWorkUpgrade` / `--apply-work-upgrade` | 对 work repo 执行 `factory upgrade --apply` + doctor |
-| `-NoSkills` / `--no-skills` | 只更新引擎，不动 agent 技能根（适合 agent-config 等外部管理器） |
+| `-NoSkills` / `--no-skills` | 只更新引擎，不动 agent 技能根 |
 | `-SkillsRoot <path>` / `--skills-root <path>` | 链接到自定义技能根，而不是自动探测的 agent 目录 |
 | `-NoPacks` / `--no-packs` | 只链接核心 skills；跳过 packs，保留已有 pack 链接 |
 | `-WithPacks` / `--with-packs` | 兼容旧命令；现在默认链接全部 packs，不能与 NoPacks 同用 |
 
 同步后重启 agent 会话，让技能列表重新加载。
-
-### 交给 agent-config 管理时怎么更新
-
-如果 agent 技能根由 [agent-config](https://github.com/SearchLeeeee/agent-config) 统一管理，不要让本仓库的 `install/upgrade` 直接写 agent 目录；把 factory 作为 **external skill root** 注册一次，之后更新只有两步。
-
-**首次注册**（在 agent-config 仓库里，路径按本机实际值）：
-
-```yaml
-# sources.yaml
-external_skill_roots:
-  - id: highland-factory-skills
-    root: ${FACTORY_ROOT}
-    skills_subdir: skills
-  - id: highland-factory-packs
-    root: ${FACTORY_ROOT}
-    skills_subdir: packs
-```
-
-```yaml
-# local/machine.yaml（不进 git）
-vars:
-  FACTORY_ROOT: <factory-checkout-path>
-```
-
-然后运行 `tools/sync.ps1`，agent-config 会把 `skills/hl-*` 和 `packs/hl-*` 以 junction 方式挂到各 agent 技能根。
-
-**日常更新**：
-
-```bash
-git -C <factory> pull --ff-only
-<factory>/install/upgrade.ps1 -NoSkills     # 更新引擎/venv，不动 agent 目录
-<agent-config>/tools/sync.ps1               # 新增/删除/改名的 skill 需要这一步
-<agent-config>/tools/doctor.ps1             # 验证 agent 是否能看到
-```
-
-说明：
-
-- external root 是原地 junction，**skill 内容更新会立即生效**；只有新增/删除/重命名 skill 时才必须重跑 `sync.ps1`。
-- `-NoSkills` 只更新 `<factory>/.venv` 和 `bin/factory`；work repo 的生成物升级仍用 `-Work <path> -ApplyWorkUpgrade`。
-- factory skills 不含 `${TOKEN}`，符合 agent-config external root "不渲染、原地读取"的约束。
-- 所有技能都带 `hl-` 前缀，与 agent-config 里原有技能不冲突；旧的项目专属技能可以保留给现有项目，也可以之后在 agent-config 里逐步退役。
 
 ## 仓库结构
 
