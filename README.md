@@ -131,8 +131,6 @@ cd <work>
 
 install 和 upgrade 默认链接全部核心 skills 和 packs；pack 是否启用仍由工作仓库的 `packs.enabled` 控制。使用 `-NoPacks` / `--no-packs` 可跳过 pack 链接（不会删除已安装的链接）。
 
-如果你已经用别的工具管理 agent skills（例如 agent-config），用 `-NoSkills` / `--no-skills` 只装引擎，再把 `<factory>/skills` 和 `<factory>/packs` 注册为该工具的 external skill roots，并确认该工具会将它们同步到目标 agent。
-
 手动初始化之前，用你惯用的 agent 打开工作仓库，输入 `$hl-factory-init`（对话式初始化）；已经手动 `factory init` 过的仓库直接从 `$hl-feasibility-grill` 或 `$hl-quick-change` 开始。也可以直接用 AI 引导 prompt 接管未完成的初始化。
 
 ---
