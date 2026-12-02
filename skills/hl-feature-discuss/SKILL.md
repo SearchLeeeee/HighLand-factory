@@ -5,42 +5,16 @@ description: Use when exactly one dependency-ready Leaf Feature is ready to be r
 
 # Feature Discuss
 
-On an initialized work repo run `factory resolve --work <WORK_ROOT> --json`, read `<wiki>/README.md` first, then the current responsibility’s page in `<role_memory>/` if present. Use the returned paths and follow `<FACTORY_ROOT>/skills/hl-workflow-governance/references/wiki-memory.md` for role routing and task experience.
-
-## Questioning Style
-
-All user-facing questions must use Socratic questioning. Before asking, read
-`<FACTORY_ROOT>/skills/hl-workflow-governance/references/socratic-questioning.md`
-(relative to the located factory checkout during bootstrap). Follow that shared policy for
-chat, choice panels and workbench questions; preserve existing explicit authorization gates.
-
 ## Step 0 — Load factory context
 
-Run this before anything else, including reading the feature request.
+Use `factory_root` from the work repo's `.factory/local.yaml` to read the
+[shared startup procedure](../../docs/skill-contract.md#3-skill-step-0-mandatory-preamble)
+in that checkout. Require a passing doctor including the workspace validator. Read these project settings:
 
-1. Resolve `WORK_ROOT`: the git top-level that contains `.factory/`, or the directory that holds `.factory/`. Every path below is relative to it.
-2. Read `WORK_ROOT/.factory/local.yaml` (machine-scoped, gitignored) and take:
-   - `factory_root` → `FACTORY_ROOT`
-   - `python` → `PYTHON`, an interpreter with PyYAML available
-
-   If the file is missing, unreadable, or either value is empty, stop and tell the user to run `$hl-factory-init` (`factory init --work <WORK_ROOT>`). Never guess a checkout path.
-3. Read `<workflow_profile>`. It is generated from `.factory/factory.yaml` and is the only source for project language, layout, owners, commands, verification, gates, security boundaries and packs. If it is missing, or it disagrees with `.factory/factory.yaml`, stop and run `$hl-factory-doctor`; never hand-edit it.
-4. Keep these values for the rest of the session:
-   - `project.language.docs` — language of the implementation documents you will write. Never hardcode one.
-   - the owners table — the real implementation domains of this project.
-   - the commands table — the only commands you may cite as verification.
-   - `workflow.scope_gate.*`, `workflow.review_required`, `workflow.verification_separate`.
-   Section titles are rendered in the project document language: locate sections by topic, not by an English literal heading.
-5. Run the gates through the engine instead of composing paths:
-   ```bash
-   <PYTHON> <FACTORY_ROOT>/engine/factory.py doctor --work <WORK_ROOT>
-   <PYTHON> <FACTORY_ROOT>/engine/factory.py gate workspace --work <WORK_ROOT>
-   ```
-   A failing gate blocks this skill. Do not weaken a gate to keep discussing; lifecycle repairs go through `$hl-feature-workspace`.
-
-For nested skills in the same session, reuse loaded context and successful doctor/gate results
-only while their relevant inputs remain unchanged. A new skill name alone is not a reason to
-repeat preparation. Required gates after configuration, source or lifecycle changes still run.
+- `project.language.docs` — language of the implementation documents you will write. Never hardcode one.
+- the owners table — the real implementation domains of this project.
+- the commands table — the only commands you may cite as verification.
+- `workflow.scope_gate.*`, `workflow.review_required`, `workflow.verification_separate`.
 
 ## Purpose
 
@@ -351,15 +325,19 @@ Do not finish with chat discussion only when the user asked for durable files.
 
 At skill start, resolve the parent Initiative. If feasibility was skipped, record the skip reason.
 
-Before creating a workbench or asking any detailed business question:
+For new intake or unfinished initial decomposition, complete these steps before creating a
+workbench or asking any detailed business question:
 
 1. For new intake, start with one concrete end-to-end acceptance scenario. One complete `F01` may cover the whole Initiative. Add a Leaf for independent delivery value, distinct business acceptance, or necessary risk or authorization isolation. Keep implementation layers, files, roles, parallel tasks and size-driven work inside the Leaf.
 2. Run Scope Gate for every candidate. A hard gate yields `must-split` at any score and requires splitting along an actual delivery boundary or resolving the blocker first. With no hard gates, every score yields `leaf`. At 14–24, write a short `scope_gate.risk_check` describing concrete additional acceptance.
 3. Once the boundaries are clear, allocate stable F IDs and record `depends_on` plus `wave`. Record `scope_gate.acceptance_scenario` for each active Leaf and `scope_gate.split_reason` for every additional F after the first.
-4. Run `finalize-decomposition` through `<FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py` for new inventories. Verify existing completed inventories under their recorded policy, or the legacy rules if the marker is absent.
+4. Run `finalize-decomposition` through `<FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py`.
 5. Select the first dependency-ready Leaf as the sole discussion target.
 
-If `initial_decomposition.status` is not `completed`, stop detailed discussion and finish decomposition first. Only a registered Leaf with an admissible Scope Gate may enter discussion, and that transition must pass the registry-backed machine gate (`factory gate workspace --work <WORK_ROOT>`).
+For a completed inventory, verify the specified Leaf, its admissible Scope Gate under the recorded
+policy (or legacy rules without a marker), satisfied dependencies and required context. Keep the
+specified eligible Leaf as the target. Only a registered, admissible Leaf from a completed
+inventory may enter discussion, and that transition must pass the registry-backed workspace gate.
 
 When discussion discovers new scope, classify it before continuing:
 
@@ -390,7 +368,9 @@ Discussion and code implementation never share a session. This skill ends at `co
 
 Before ending:
 
-1. Automatically finish the profiles phase through `$hl-feature-profile-generate` in this same session, then record the boundary through the state machine: `--phase code-ai-profiles --state completed --next-skill hl-feature-orchestrator` with an instruction naming the feature root and the objective. Re-run `factory gate workspace --work <WORK_ROOT>`. Emit the prompt after that skill finishes and the manifest reads `code-ai-profiles / completed`.
+1. Require the successful `$hl-feature-profile-generate` result for this package, including its
+   recorded `code-ai-profiles / completed` boundary and passing workspace gate. In a direct
+   profile-generation session, use its own result and continue here with step 2.
 2. Apply the [Leaf handoff commit checkpoint](../hl-workflow-governance/references/commit-boundaries.md) to the completed discussion and profile package. Include the resulting revision or concrete commit blocker in the handoff.
 3. Emit exactly one fenced, copyable prompt in the user's language, directly in the response.
 4. If the user has explicitly authorized creating and starting the next implementation session,

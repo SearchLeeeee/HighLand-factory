@@ -1,6 +1,6 @@
 # Skill Catalog
 
-Every skill is self-contained and starts with **Step 0 — Load factory context** (read `.factory/local.yaml`, then `wiki/governance/workflow-profile.md`, then run gates through the engine). No skill contains project facts.
+Work-repo skills use the [shared startup procedure](skill-contract.md#3-skill-step-0-mandatory-preamble) and the gate for their target. Initialization locates the factory checkout before the work repo exists.
 
 All skill directories and their `name:` fields carry an `hl-` prefix (the agent skill spec requires lowercase kebab-case, so it is written `hl-`; it means the same as an `HL-` prefix) to avoid collisions with other workflows installed in the same agent.
 

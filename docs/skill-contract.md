@@ -41,24 +41,25 @@ Resolve the Code AI library, workflow profile, process roots and registry indepe
 
 ## 3. Skill step 0 (mandatory preamble)
 
-Every skill starts its execution with this reasoning step, even if it only reads state:
+On an initialized work repo, apply these steps once for the current target. Bootstrap
+and repair skills use their own entry when the configuration they create or repair is missing.
 
-1. Read `<work>/.factory/local.yaml`. If missing or unreadable, stop and tell the user to run `$hl-factory-init` (or `factory init`).
-2. Resolve:
-   - `FACTORY_ROOT` = `local.yaml:factory_root`
-   - `PYTHON` = `local.yaml:python`
-   - `WORK_ROOT` = the work repo root (current git top-level or the directory containing `.factory/`)
-3. Run `factory resolve --work <WORK_ROOT> --json`. Read the resolved Wiki home first, then the current responsibility’s role memory if present and the resolved `workflow_profile`. It defines project language, layout, owners, commands, gates and security boundaries. If missing, stop and run `$hl-factory-doctor`.
-4. Run gates through the engine instead of composing paths by hand:
-
-```bash
-<PYTHON> <FACTORY_ROOT>/engine/factory.py doctor   --work <WORK_ROOT>
-<PYTHON> <FACTORY_ROOT>/engine/factory.py resolve  --work <WORK_ROOT> --json
-<PYTHON> <FACTORY_ROOT>/engine/factory.py gate workspace --work <WORK_ROOT>
-<PYTHON> <FACTORY_ROOT>/engine/factory.py gate wiki      --work <WORK_ROOT>
-```
-
-5. If the project's `workflow-profile.md` or `factory.yaml` disagrees with what the user is asking, route to `$hl-workflow-governance` instead of improvising.
+1. Locate `WORK_ROOT` (the directory containing `.factory/`). Read `.factory/local.yaml`
+   for `FACTORY_ROOT` and the configured `PYTHON` with PyYAML. Missing values go to
+   `$hl-factory-init`.
+2. Run `factory resolve --work <WORK_ROOT> --json`. Read the resolved Wiki home first, the
+   current responsibility's [role memory](../skills/hl-workflow-governance/references/wiki-memory.md)
+   when present, then the generated `workflow_profile`. Use the project language, paths,
+   owners, commands and policy values from that configuration. A missing or stale profile
+   goes to `$hl-factory-doctor`, and a requested policy change to `$hl-workflow-governance`.
+3. Use the entry checks named by the owning skill. A full `factory doctor --work <WORK_ROOT>`
+   includes the Wiki and workspace validators. Count each gate only when its `GATE_WIKI` or
+   `GATE_WORKSPACE` result passed for this target. Use the corresponding `factory gate`
+   command for a skipped check, a different target, changed inputs or detailed failure output.
+4. Nested skills reuse applicable context and successful checks within the session. Run
+   the required post-write gate after lifecycle changes. Independent roles verify that
+   inherited results match the actual source and acceptance conditions.
+5. Before asking the user a question, apply the [shared questioning and save policy](../skills/hl-workflow-governance/references/socratic-questioning.md).
 
 A skill must fail closed: missing config, missing project profile, failing gate, or unresolved language policy stops the skill with a concrete repair instruction. Explicit manual Wiki maintenance can inspect and repair Wiki structural findings with a passing full Wiki gate required at close. A further diagnostic exception is an explicitly requested `$hl-refactor` read-only scan of a failing **Wiki structure** baseline: preserve that failure as a finding, keep code/tests/current Wiki unchanged until selection, and require Wiki PASS before closing an implemented run. Invalid lifecycle or registry state always blocks maintenance admission. This exception never marks a failed check as passed or permits ordinary workflow closure behind a red gate.
 
@@ -96,24 +97,6 @@ the built-in feature, quick and refactor workspaces plus explicit Wiki-relative 
 folder whose name contains `workspace`. The generated profile lists the effective exclusions;
 the Wiki validator, merge inventory and maintenance scan use the same set. Process material
 is not current authority and is excluded from default discovery and canonical MOC reachability.
-
-## 4a. Socratic questioning (mandatory throughout)
-
-Every skill and optional pack must use Socratic questioning for user-facing questions, including
-initialization, feasibility, discussion, implementation clarifications, review and authorization.
-The shared behavioral authority is
-[`socratic-questioning.md`](../skills/hl-workflow-governance/references/socratic-questioning.md).
-Read it before asking. Ground questions in evidence and the user's answers; clarify concepts,
-probe assumptions, examine evidence and alternatives, and trace consequences without leading the
-user to a preferred answer. Interactive mode uses one focused question at a time; explicitly
-selected batch review applies the same method to independent workbench questions. Recommendations
-are conditional proposals, never confirmed answers. Explicit permission and existing gates remain
-binding; the questioning style adds no new approval or lifecycle state.
-
-The same reference owns discussion persistence. Accumulate explicit answers in the conversation
-and consolidate the discussion record at wrap-up, with earlier saves at required boundaries.
-Asking one question at a time does not require per-answer file reads or writes. Existing lifecycle,
-scope-registration, authorization and read-only boundaries remain binding.
 
 ## 5. Skill naming
 
@@ -160,7 +143,7 @@ Generated files include at least: `<workflow_profile>`, the project initializati
 - `project.language.commit` controls commit subject/body language.
 - [Workflow commit checkpoints](../skills/hl-workflow-governance/references/commit-boundaries.md)
   define when to commit verified work locally within the task scope without separate approval and
-  the history each message preserves. The optional commit pack governs packaging when enabled.
+  the history each message preserves. Push requires separate explicit authorization. The optional commit pack governs packaging when enabled.
 - Stable IDs, paths, YAML keys, lifecycle enums, skill names and verdict labels stay ASCII in their required form regardless of language.
 - A skill that talks to the user matches the user's language, not the configured doc language, unless the configured policy explicitly says otherwise.
 
@@ -196,4 +179,4 @@ Owner profiles and owner manifests are generated once per configured owner. An o
 - A pack lives under `packs/hl-<id>/SKILL.md` (skill name `hl-<id>`), is opt-in via `packs.enabled: [<id>]` (the config id stays unprefixed), and must fail closed with a named config key when disabled or misconfigured.
 - A pack reads the same `.factory/local.yaml` + `<workflow_profile>` and never requires core skills to depend on it.
 - A pack must not add lifecycle states, a second state machine, or a second wiki validator.
-- Packs are installed only with `install --with-packs` (or by linking `packs/hl-<id>` manually); the default install is core-only.
+- Install and upgrade link packs by default. Use `--no-packs` or `-NoPacks` to skip linking. Each project's `packs.enabled` controls use.

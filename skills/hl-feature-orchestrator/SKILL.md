@@ -5,46 +5,19 @@ description: Use when one registered Leaf Feature has completed Code AI profiles
 
 # Feature Orchestrator
 
-On an initialized work repo run `factory resolve --work <WORK_ROOT> --json`, read `<wiki>/README.md` first, then the current responsibility’s page in `<role_memory>/` if present. Use the returned paths and follow `<FACTORY_ROOT>/skills/hl-workflow-governance/references/wiki-memory.md` for role routing and task experience.
-
-## Questioning Style
-
-All user-facing questions must use Socratic questioning. Before asking, read
-`<FACTORY_ROOT>/skills/hl-workflow-governance/references/socratic-questioning.md`
-(relative to the located factory checkout during bootstrap). Follow that shared policy for
-chat, choice panels and workbench questions; preserve existing explicit authorization gates.
-
 ## Step 0 — Load factory context
 
-Run this before anything else, including reading the request.
+Use `factory_root` from the work repo's `.factory/local.yaml` to read the
+[shared startup procedure](../../docs/skill-contract.md#3-skill-step-0-mandatory-preamble)
+in that checkout. Require a passing doctor including the workspace validator. Read these project settings:
 
-1. Resolve `WORK_ROOT`: the git top-level that contains `.factory/`, or the directory that holds `.factory/`. Every path below is relative to it.
-2. Read `WORK_ROOT/.factory/local.yaml` (machine-scoped, gitignored) and take:
-   - `factory_root` → `FACTORY_ROOT`
-   - `python` → `PYTHON`, an interpreter with PyYAML available
-
-   If the file is missing, unreadable, or either value is empty, stop and tell the user to run `$hl-factory-init` (`factory init --work <WORK_ROOT>`). Never guess a checkout path.
-3. Read `<workflow_profile>`. It is generated from `.factory/factory.yaml` and is the only source for project language, layout, owners, commands, verification, gates, security boundaries and packs. If it is missing, or it disagrees with `.factory/factory.yaml`, stop and run `$hl-factory-doctor`; never hand-edit it.
-4. Keep these values for the rest of the session:
-   - the **owners table** — owner ids, titles, owned paths, profile paths. Owner selection and write-scope enforcement read from here, never from memory.
-   - the **commands table** — the only validation commands you may run or cite.
-   - `verification.baseline_evidence`, `verification.evidence_root`, `verification.isolated_env`.
-   - `workflow.review_required`, `workflow.verification_separate`, `workflow.merge_requires_authorization`.
-   - `repo.mode`, `repo.default_branch`, `repo.code_path`, `repo.code_external` — the code root and the branch a worktree merges back into.
-   - `security.forbidden_operations`, `security.sensitive_classes`.
-   - `packs.enabled` — whether to use the optional commit pack and whether remote verification or quality gates apply.
-   Section titles are rendered in the project document language: locate sections by topic.
-5. Run the gates through the engine instead of composing paths:
-   ```bash
-   <PYTHON> <FACTORY_ROOT>/engine/factory.py doctor --work <WORK_ROOT>
-   <PYTHON> <FACTORY_ROOT>/engine/factory.py gate workspace --work <WORK_ROOT>
-   ```
-   A failing gate blocks dispatch. Do not weaken a gate to make progress; configuration disputes route to `$hl-workflow-governance`.
-
-Nested skills in this session may reuse loaded context and successful doctor/gate results while
-their relevant inputs remain unchanged. A new lifecycle or material source/configuration change
-still requires its owning gate. New sessions read the supplied formal handoff and current
-authorities; they do not assume a previous session's environment is still suitable.
+- the **owners table** — owner ids, titles, owned paths, profile paths. Owner selection and write-scope enforcement read from here, never from memory.
+- the **commands table** — the only validation commands you may run or cite.
+- `verification.baseline_evidence`, `verification.evidence_root`, `verification.isolated_env`.
+- `workflow.review_required`, `workflow.verification_separate`, `workflow.merge_requires_authorization`.
+- `repo.mode`, `repo.default_branch`, `repo.code_path`, `repo.code_external` — the code root and the branch a worktree merges back into.
+- `security.forbidden_operations`, `security.sensitive_classes`.
+- `packs.enabled` — whether to use the optional commit pack and whether remote verification or quality gates apply.
 
 ## Scope
 
@@ -393,19 +366,14 @@ Keep the goal set on entry active through the whole sequence: only the recorded 
 
 The visible handoff is the last step, not a substitute for lifecycle maintenance:
 
-1. Complete implementation, documentation sync, fixed review, main-thread validation and independent acceptance.
-2. Build the human-readable acceptance checklist, reproducible steps and remaining-risk section.
-3. Confirm every required criterion is passing.
-4. Record acceptance evidence and required references in the feature workspace.
-   Capture any verified observation that would change a future task's actions in the owning task root using the [Wiki memory rules](../hl-workflow-governance/references/wiki-memory.md#capture-at-work-time).
-5. Advance the manifest to `acceptance / completed` with the correct `next_action`.
-6. Run `factory gate workspace --work <WORK_ROOT>` and confirm it passes.
-7. Advance to `ready-to-merge / ready` through the closure gate.
-8. Apply the [Leaf delivery commit checkpoint](../hl-workflow-governance/references/commit-boundaries.md)
-   after the ready transition and passing workspace gate. The coordinating agent commits the
-   verified scope, then includes its revision or concrete commit blocker in the final handoff.
-
-If steps 3-7 do not succeed, send a truthful incomplete or blocked handoff and do not claim completion.
+Assemble the acceptance checklist, reproducible steps and remaining-risk section before recording
+acceptance completion under **Lifecycle Transitions**. Capture any verified observation that
+would change a future task's actions in the owning task root under the
+[Wiki memory rules](../hl-workflow-governance/references/wiki-memory.md#capture-at-work-time).
+After the ready transition and its passing workspace gate, apply the
+[Leaf delivery commit checkpoint](../hl-workflow-governance/references/commit-boundaries.md)
+and report the revision or concrete commit blocker. If a required criterion, transition or gate
+is outstanding, report the handoff as incomplete or blocked.
 
 ## Acceptance Checklist
 

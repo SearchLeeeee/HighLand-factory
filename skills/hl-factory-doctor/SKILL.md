@@ -61,15 +61,14 @@ Never downgrade a `fail` to a warning, never edit the doctor output, never bypas
 | `GATE_WORKSPACE` | read state-machine output; fix manifests through `$hl-feature-workspace` transitions |
 | `BASELINE_PENDING` | run configured commands once and record evidence |
 | `COMMANDS_*_EMPTY` | ask the user for the real command and persist it |
-| `GIT_MISSING` | `git init -b <default_branch>` after doctor passes |
+| `GIT_MISSING` | `git init -b <default_branch>` when local Git setup is in scope, before the final strict check |
 
 ## Verification
 
-After repairs, rerun:
+After repairs, run strict doctor. It executes both machine gates by default. Reuse its results for the same inputs. During repair, a targeted gate is useful when only that gate’s inputs changed.
 
 ```bash
 factory doctor --work <work> --strict
-factory gate all --work <work>
 ```
 
 `--strict` turns warnings into a non-zero exit; use it before starting an implementation session and before a merge. Report the final pass/fail counts and any remaining warnings with their consequence.

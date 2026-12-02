@@ -26,8 +26,9 @@ correctly in a fresh session without relying on chat history.
 3. Read `<workflow_profile>` under `WORK_ROOT`. It defines language, layout,
    owners, commands, the evidence root, gate switches and security boundaries. If it is missing or
    unreadable, stop and tell the user to run `$hl-factory-doctor`.
-4. Run gates through the engine rather than composing paths: `factory gate workspace --work
-   <WORK_ROOT>`.
+4. For the configured registry, the read-only `report` command in the procedure below runs
+   the workspace validator before producing any state. If reporting on a different registry,
+   also require a current workspace gate for the configured registry.
 5. Take the docs language, feature-workspace root and gate switches from the
    profile. Never assume them.
 6. If the profile or config contradicts the manifests, report the contradiction instead of
@@ -48,10 +49,9 @@ around.
 4. Do not discover prior decisions by guessing sibling directories, filenames or chat context. If a
    required reference is missing, unreadable or not formally linked, report the handoff gap and do
    not invent the missing constraints.
-5. Run the shared validator and report command:
+5. Run the validating report once for the target registry:
 
 ```bash
-<PYTHON> <FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py validate --registry <registry>
 <PYTHON> <FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py report --registry <registry>
 ```
 

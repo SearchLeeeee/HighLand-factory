@@ -5,38 +5,16 @@ description: Use when someone proposes a feature, capability, or change and want
 
 # Feasibility Grill
 
-On an initialized work repo run `factory resolve --work <WORK_ROOT> --json`, read `<wiki>/README.md` first, then the current responsibility’s page in `<role_memory>/` if present. Use the returned paths and follow `<FACTORY_ROOT>/skills/hl-workflow-governance/references/wiki-memory.md` for role routing and task experience.
-
-## Questioning Style
-
-All user-facing questions must use Socratic questioning. Before asking, read
-`<FACTORY_ROOT>/skills/hl-workflow-governance/references/socratic-questioning.md`
-(relative to the located factory checkout during bootstrap). Follow that shared policy for
-chat, choice panels and workbench questions; preserve existing explicit authorization gates.
-
 ## Step 0 — Load factory context
 
-Run this before anything else, including reading the proposal.
+Use `factory_root` from the work repo's `.factory/local.yaml` to read the
+[shared startup procedure](../../docs/skill-contract.md#3-skill-step-0-mandatory-preamble)
+in that checkout. Require a passing doctor including the workspace validator. Read these project settings:
 
-1. Resolve `WORK_ROOT`: the git top-level that contains `.factory/`, or the directory that holds `.factory/`. Every path below is relative to it.
-2. Read `WORK_ROOT/.factory/local.yaml` (machine-scoped, gitignored) and take:
-   - `factory_root` → `FACTORY_ROOT`
-   - `python` → `PYTHON`, an interpreter with PyYAML available
-
-   If the file is missing, unreadable, or either value is empty, stop and tell the user to run `$hl-factory-init` (`factory init --work <WORK_ROOT>`). Never guess a checkout path.
-3. Read `<workflow_profile>`. It is generated from `.factory/factory.yaml` and is the only source for project language, layout, owners, commands, verification, gates, security boundaries and packs. If it is missing, or it disagrees with `.factory/factory.yaml`, stop and run `$hl-factory-doctor`; never hand-edit it.
-4. Keep these values for the rest of the session:
-   - `project.language.docs` — document language. Never hardcode one.
-   - `security.forbidden_operations` and `security.sensitive_classes` — the real risk boundary the proposal is tested against.
-   - `workflow.*` switches — which gates are actually enabled.
-   - the owners and commands tables — who owns which paths, and which commands exist to prove anything.
-   Section titles are rendered in the project document language: locate sections by topic, not by an English literal heading.
-5. Run the gates through the engine instead of composing paths:
-   ```bash
-   <PYTHON> <FACTORY_ROOT>/engine/factory.py doctor --work <WORK_ROOT>
-   <PYTHON> <FACTORY_ROOT>/engine/factory.py gate workspace --work <WORK_ROOT>
-   ```
-   A failing gate blocks this skill. Do not weaken or bypass a gate; configuration disagreements route to `$hl-workflow-governance`.
+- `project.language.docs` — document language. Never hardcode one.
+- `security.forbidden_operations` and `security.sensitive_classes` — the real risk boundary the proposal is tested against.
+- `workflow.*` switches — which gates are actually enabled.
+- the owners and commands tables — who owns which paths, and which commands exist to prove anything.
 
 ## Overview
 
@@ -197,10 +175,6 @@ When the user confirms `Feasible` or `Conditionally feasible`, or confirms a nar
 5. Run `finalize-decomposition` through `<FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py`, then re-run `factory gate workspace --work <WORK_ROOT>`.
 6. Route only the first dependency-ready Leaf Feature to `$hl-feature-discuss`; the handoff must name the Initiative and the Leaf ID and point at the required prior-constraints context.
 
-After a positive verdict, carry out Initiative creation, initial decomposition and Scope Gate
-processing, including any required split or blocker resolution. Hand off to
-`$hl-feature-discuss` after these steps succeed.
-
 - `Not feasible`: stop broad exploration and state the prerequisite changes required before a new Initiative may be created.
 - `Risky`: narrow the scope first and repeat the Scope Gate before creating or routing any Leaf.
 
@@ -284,10 +258,6 @@ Continue at the business and requirements level. Unless new factual evidence app
 
 **Required sub-skill:** `$hl-feature-workspace` whenever this review creates, splits, defers, rejects or hands off a tracked request.
 
-- Create the human-readable Initiative first, then derive the complete initial Feature inventory from the confirmed scope.
-- Determine delivery boundaries with the Scope Gate before allocating F IDs and recording dependencies and waves. One complete `F01` can deliver the entire Initiative.
-- Resolve every structural hard gate before recommending discussion. Use a score of 14–24 without a hard gate to write the concrete additional acceptance in `scope_gate.risk_check`.
-- After every initial active candidate is a valid Leaf, run `finalize-decomposition` and hand off the first dependency-ready Leaf to `$hl-feature-discuss`.
 - Review Initiative explosion only after initial decomposition and only when explosion signals exist; do not repeat it on every question. Supersede an exploded Initiative into new flat Initiative IDs.
 - Record lifecycle state only when this skill starts, completes, blocks or splits. Do not record question-level progress.
 - If the user skips feasibility, leave intake, initial decomposition and the mandatory per-Feature Scope Gates to `$hl-feature-discuss`; that skill must finish them before asking detailed business questions.

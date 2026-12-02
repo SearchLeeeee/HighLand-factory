@@ -5,43 +5,16 @@ description: Use when a Leaf Feature has confirmed conclusions and completed dom
 
 # Feature Profile Generate
 
-On an initialized work repo run `factory resolve --work <WORK_ROOT> --json`, read `<wiki>/README.md` first, then the current responsibility’s page in `<role_memory>/` if present. Use the returned paths and follow `<FACTORY_ROOT>/skills/hl-workflow-governance/references/wiki-memory.md` for role routing and task experience.
-
-## Questioning Style
-
-All user-facing questions must use Socratic questioning. Before asking, read
-`<FACTORY_ROOT>/skills/hl-workflow-governance/references/socratic-questioning.md`
-(relative to the located factory checkout during bootstrap). Follow that shared policy for
-chat, choice panels and workbench questions; preserve existing explicit authorization gates.
-
 ## Step 0 — Load factory context
 
-Run this before anything else, including reading the feature documents.
+Use `factory_root` from the work repo's `.factory/local.yaml` to read the
+[shared startup procedure](../../docs/skill-contract.md#3-skill-step-0-mandatory-preamble)
+in that checkout. Require a passing doctor including the workspace validator. Read these project settings:
 
-1. Resolve `WORK_ROOT`: the git top-level that contains `.factory/`, or the directory that holds `.factory/`. Every path below is relative to it.
-2. Read `WORK_ROOT/.factory/local.yaml` (machine-scoped, gitignored) and take:
-   - `factory_root` → `FACTORY_ROOT`
-   - `python` → `PYTHON`, an interpreter with PyYAML available
-
-   If the file is missing, unreadable, or either value is empty, stop and tell the user to run `$hl-factory-init` (`factory init --work <WORK_ROOT>`). Never guess a checkout path.
-3. Read `<workflow_profile>`. It is generated from `.factory/factory.yaml` and is the only source for project language, layout, owners, commands, verification, gates, security boundaries and packs. If it is missing, or it disagrees with `.factory/factory.yaml`, stop and run `$hl-factory-doctor`; never hand-edit it.
-4. Keep these values for the rest of the session:
-   - `project.language.docs` — language of the generated index and profile prose. Never hardcode one.
-   - the owners table — owner ids, titles, owned paths, profile paths. Profiles and owner-boundary text must match it.
-   - the commands table — the only commands a profile may cite. Never invent a command.
-   - `workflow.review_required`, `workflow.verification_separate`, `security.sensitive_classes`.
-   Section titles are rendered in the project document language: locate sections by topic.
-5. Run the gates through the engine instead of composing paths:
-   ```bash
-   <PYTHON> <FACTORY_ROOT>/engine/factory.py doctor --work <WORK_ROOT>
-   <PYTHON> <FACTORY_ROOT>/engine/factory.py gate workspace --work <WORK_ROOT>
-   ```
-   A failing gate blocks profile generation. Never write profiles against a failing workspace.
-
-When invoked by the discussion skill in the same session, reuse its loaded context and applicable
-successful doctor/gate results. Re-run only checks whose configuration, manifests or checked
-sources changed, including the required gate at the profiles-completed boundary. Nested entry
-does not require a fresh environment or another approval.
+- `project.language.docs` — language of the generated index and profile prose. Never hardcode one.
+- the owners table — owner ids, titles, owned paths, profile paths. Profiles and owner-boundary text must match it.
+- the commands table — the only commands a profile may cite. Never invent a command.
+- `workflow.review_required`, `workflow.verification_separate`, `security.sensitive_classes`.
 
 ## Purpose
 
@@ -63,9 +36,13 @@ Before generating anything, verify:
 - the workbench summarizes added, preserved, removed or degraded behavior and individually confirms any high-impact removal;
 - for behavior, contract or compatibility changes, the relevant current authority documents from `<current topic index linked from the Wiki home>` were checked for semantic conflict and any conflict has a recorded resolution or route;
 - the workbench marks visual/interaction impact and, when applicable, names persistent evidence bound to build, route/state and viewport;
-- `factory gate workspace --work <WORK_ROOT>` passes.
+- The workspace gate passes for these inputs. Use the applicable Step 0 result or the discussion
+  coordinator's result after `implementation-docs / completed`. If inputs changed since that
+  check, run `factory gate workspace --work <WORK_ROOT>` for the current inputs.
 
-If the documents are missing or lack executable acceptance criteria, return to the discussion or documents phase. If the matrix is incomplete, stop and repair it through `$hl-feature-workspace`; do not generate profiles against a pending matrix.
+If the documents are missing or lack executable acceptance criteria, return to the discussion or
+documents phase. Repair missing or invalid matrix entries through `$hl-feature-workspace`.
+Supported `pending` and `in-progress` statuses are valid while implementation evidence is outstanding.
 
 ## Output Structure
 
@@ -187,8 +164,14 @@ Profiles describe owner scope only. The implementation plan, preflight, goal and
 
 ## Session Boundary
 
-Discussion and code implementation never share a session, so this skill ends the discussion session.
+Discussion and code implementation run in separate sessions.
 
-- When generation finishes, the owning Feature must record `code-ai-profiles / completed` through `$hl-feature-workspace`, and `factory gate workspace --work <WORK_ROOT>` must pass.
-- Then follow `$hl-feature-discuss` `## Handoff Prompt`, including its Leaf handoff commit checkpoint. The coordinating discussion agent owns the checkpoint and prompt in a nested call. On direct resume, complete the same steps here. Emit exactly one copyable prompt. Carry forward explicit permission to start the session with any applicable model/reasoning preference. Never dispatch before profiles are completed and the workspace gate passes.
+- When the profiles pass the quality gate, this skill records `code-ai-profiles / completed`
+  through `$hl-feature-workspace` with `--next-skill hl-feature-orchestrator` and an instruction
+  naming the Feature root and objective. Run `factory gate workspace --work <WORK_ROOT>` after
+  the transition. If resuming a recorded completion, validate the current package and workspace
+  gate before reusing that state.
+- In a nested call, return the validated result to the discussion coordinator, which owns the
+  commit checkpoint and prompt. On direct invocation, use steps 2 onward in
+  `$hl-feature-discuss` `## Handoff Prompt` to complete the same handoff once.
 - Do not start implementation, dispatch an implementation subagent, run review or run acceptance here, even when the profiles are complete and the code change looks small.

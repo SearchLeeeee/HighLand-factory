@@ -40,7 +40,8 @@ marker files are metadata, not merge candidates, so reruns cannot re-import thei
    improvising.
 
 Fail closed: missing config, missing profile, a failing gate, or an unresolved language policy stops
-the skill with one concrete repair instruction.
+the skill with one concrete repair instruction. A nested call can reuse applicable gate results
+for the current inputs. Recheck results affected by changes.
 
 ## Required Input
 
@@ -81,8 +82,7 @@ direct source-to-product import.
 1. Resolve `PYTHON` and `FACTORY_ROOT` from `.factory/local.yaml`. Verify the inventory script, the
    validator script and `feature_workspace.py` exist before writing anything.
 2. Resolve the source path and capture its kind, Markdown SHA-256, and the starting version-control
-   status. For a registered Feature, pass `initiative-merge-ready` through `$hl-feature-workspace`
-   before inventory.
+    status. For a registered Feature, use the **Registered Feature Closure Gate** before inventory.
 3. Stop if the Feature is already `phase: merged`. Check the canonical wiki root, planned target
    paths, target conflicts, and whether required parent directories can be created.
 4. Check the originating handoff for accepted UI draft changes, including Quick Changes and every Leaf in the authorized scope. Identify the accepted versions and main design destinations for canonical apply.
@@ -108,9 +108,11 @@ For each contested claim, use targeted history tracing against its old decision 
 
 ### 3. Canonical Apply
 
-1. Check the applicable merge authorization before writing to the main design or the Wiki. A
-   registered Feature requires explicit authorization when `workflow.merge_requires_authorization`
-   is true. For a Quick Change, use its user-authorized Wiki handoff.
+1. Before writing to the main design or the Wiki, verify that the authorization covers the current
+    source, merge and design scope. For a registered Feature, reuse explicit authorization carried
+    by the Initiative handoff when it covers this scope. If required by
+    `workflow.merge_requires_authorization` and absent or insufficient, obtain authorization for
+    the uncovered scope. For a Quick Change, use its user-authorized Wiki handoff.
 2. Before writing any canonical Wiki document or MOC, follow the [main design merge procedure](../hl-workflow-governance/references/frontend-page-design.md#merge-the-accepted-changes-into-the-main-design) for accepted UI draft changes in the authorized scope. Verify the result on each main board and record its reference in the apply receipt. An unresolved design merge blocks canonical apply.
 3. Apply only the completed mapping to canonical wiki documents and affected MOCs. Create a topic
    MOC only when the merge adds the first authority document in that area, then link the new MOC
@@ -240,20 +242,28 @@ semantic merge or the MOC routing and rerun the complete validator.
 When the source is a registered feature workspace, use `$hl-feature-workspace` before inventory or
 merge.
 
-Before the first Feature merge for an Initiative, require:
+This skill owns aggregate readiness at the batch entrance. Before the first Feature merge for an
+Initiative, reuse a passing result when the registered scope, sources, acceptance criteria,
+evidence and execution conditions still match. For direct invocation without a current applicable
+result, run:
 
 ```bash
 <PYTHON> <FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py initiative-merge-ready --registry <registry> --initiative <Ixxx>
 ```
 
-This rejects an Initiative until every non-cancelled, non-superseded Leaf Feature is
-`ready-to-merge / ready` and Initiative-level integration testing passed with local evidence. If the
-handoff does not exist yet, generate it once with `initiative-integration-handoff` through
-`$hl-feature-workspace`, and let the integration owner register PASS with
-`initiative-integration-result`. After the Initiative preflight passes, merge Features individually
-in `depends_on` topological order.
+The gate requires closed acceptance for every active Leaf and passing Initiative integration with
+local evidence. Missing, stale or insufficient integration scope goes to `$hl-initiative-merge`,
+which owns creating the handoff and registering PASS.
 
-For each Feature, require:
+For a partially closed batch, reconcile the original passing gate and evidence with the current
+sources, criteria, authorization and remaining scope. Check the existing closure receipts and
+routing for completed Leaves and validate every remaining Leaf. A recorded pass alone is
+insufficient. If an uncovered change affects integration, route it to the integration owner
+before applying further changes. If the original gate or scope cannot be established, stop.
+
+Merge the remaining Features individually in `depends_on` topological order. Before inventory for
+each Leaf, run `merge-ready --feature` through `$hl-feature-workspace`. Recheck readiness and
+source identity before writing if relevant inputs changed. Require:
 
 - a Leaf Feature in `ready-to-merge / ready`;
 - passed acceptance;

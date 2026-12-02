@@ -14,15 +14,13 @@ All user-facing questions must use Socratic questioning. Before asking, read
 (relative to the located factory checkout during bootstrap). Follow that shared policy for
 chat, choice panels and workbench questions; preserve existing explicit authorization gates.
 
-Use this skill after every active, non-cancelled, non-superseded Leaf Feature is
-`ready-to-merge / ready`. It owns the boundary between Feature completion and current wiki
-authority. It does not replace feasibility, feature discussion, Feature acceptance,
-`$hl-feature-workspace`, or `$hl-wiki-merge`.
+Use this skill once the active Leaves are ready. It owns Initiative integration evidence and the
+handoff of an authorized merge scope to `$hl-wiki-merge`.
 
 Read before acting: `<feature_workspace>/README.md` and
 `schema/feature-workspace-schema.md`; `$hl-feature-workspace`; `$hl-workflow-governance` with its
 `references/entry-point.md`; `$hl-wiki-merge`; the Initiative manifest, every active Feature
-manifest, their required `context_refs`, and the generated integration handoff.
+manifest, their required `context_refs`, and any existing integration handoff.
 
 On a fresh continuation, resolve the registered Initiative and use the read-only
 recording lookup in `hl-feature-progress/SKILL.md` with that Initiative ID. Seal its
@@ -69,20 +67,17 @@ A passing Feature is not an Initiative integration pass. An integration pass is 
 
 ## Phase A: Intake And Freeze
 
-Run read-only validation and reporting first:
+Use Step 0's workspace gate and the current manifests to inspect Leaf readiness and the
+Initiative integration result.
 
-```bash
-factory gate workspace --work <WORK_ROOT>
-<PYTHON> <FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py report --registry <registry>
-```
+For a recorded PASS, compare the evidence against the actual current sources, build, criteria,
+dependency scope and required execution conditions. When it still covers the merge scope and
+`initiative-merge-ready` passes, continue at Phase D. For a partially closed batch, route
+resumption to the Wiki closure gate with the existing evidence and scope. Return changed or
+uncovered integration inputs to this phase before proceeding.
 
-Then require:
-
-```bash
-<PYTHON> <FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py initiative-merge-ready --registry <registry> --initiative <Ixxx>
-```
-
-If it fails because integration evidence is absent, generate the handoff exactly once:
+Once the active Leaves pass their readiness checks, create the integration handoff only if it is
+missing. Reuse the existing handoff and preserve earlier evidence and receipts on repair or retry.
 
 ```bash
 <PYTHON> <FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py initiative-integration-handoff --registry <registry> --initiative <Ixxx> --output <initiative-dir>/integration-testing/integration-test-handoff.md
@@ -321,21 +316,12 @@ Record the revision or concrete commit blocker before handing off to the authori
 
 ## Phase D: Authorized Wiki Merge
 
-Do not merge merely because `initiative-merge-ready` passes. When
-`workflow.merge_requires_authorization` is true, obtain explicit user authorization for the
-authority switch after presenting the concrete merge scope and the validation result.
-
-Include any accepted UI draft changes and their main Penpot destinations in that scope. Hand off the Initiative root, the in-scope Leaf roots and their design references to `$hl-wiki-merge` before any source is sealed. Its merge owner reconciles the accepted drafts in dependency order and verifies them on the main design before the first canonical Wiki edit. Then merge each Feature in dependency topological order:
-
-1. Re-check `initiative-merge-ready` and the Feature's `merge-ready --feature` gate.
-2. Semantically merge only eligible current documents; retain excluded discussion and agent-profile
-   material untouched.
-3. Update every affected MOC.
-4. Run the complete long-term wiki validator, excluding the feature and quick workspaces.
-5. Only after validator PASS perform the retained-history transformation, routing and tombstone
-   updates, the authority switch, and the `merged / completed` lifecycle transition.
-6. On any semantic conflict or validator failure, stop with the Feature still
-   `ready-to-merge / ready`.
+When `workflow.merge_requires_authorization` is true, present the concrete merge scope and
+validation result and obtain explicit authorization for any scope that existing authorization
+does not cover. Give `$hl-wiki-merge` the Initiative root, in-scope Leaf roots, applicable
+aggregate gate result with its bound inputs, evidence and authorization. Include accepted UI
+draft versions and their main Penpot destinations. Wiki owns batch preflight, per-Leaf checks,
+canonical apply, validation and closure.
 
 Never combine integration PASS registration, merge authorization, semantic content merge, validator
 execution and lifecycle closure into one unreviewed action.

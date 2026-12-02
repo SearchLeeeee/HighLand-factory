@@ -16,16 +16,14 @@ On an initialized work repo run `factory resolve --work <WORK_ROOT> --json`, rea
    `.factory/factory.yaml`. Obtain language, code/Wiki roots, owners, real commands, verification
    policy, security constraints, enabled packs and registered process-workspace exclusions.
    Missing/stale configuration requires `$hl-factory-doctor`; do not edit generated files.
-3. Run the existing engine checks:
+3. Run the full doctor for the resolved work root:
 
    ```bash
    <PYTHON> <FACTORY_ROOT>/engine/factory.py doctor --work <WORK_ROOT>
-   <PYTHON> <FACTORY_ROOT>/engine/factory.py resolve --work <WORK_ROOT> --json
-   <PYTHON> <FACTORY_ROOT>/engine/factory.py gate workspace --work <WORK_ROOT>
-   <PYTHON> <FACTORY_ROOT>/engine/factory.py gate wiki --work <WORK_ROOT>
    ```
 
-   Invalid configuration, lifecycle/registry state or unresolved language policy blocks entry.
+   Inspect both `GATE_WORKSPACE` and `GATE_WIKI`. Run the relevant gate separately if
+   skipped or needed for diagnosis. Invalid configuration, lifecycle/registry state or unresolved language policy blocks entry.
    Preserve a Wiki structural baseline failure as a finding: this skill alone may continue
    **read-only diagnosis** of that failure. Implemented maintenance still requires the existing
    Wiki gate to pass before completion. Never report a failed baseline as PASS.

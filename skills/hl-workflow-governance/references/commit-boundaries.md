@@ -4,7 +4,9 @@ At the checkpoints below, the coordinating agent commits the completed, verified
 within the task scope, before the next handoff or final report. Local staging and commits at these
 checkpoints require no separate user authorization or handoff permission. Honor an explicit request
 to defer commits. This rule supersedes earlier factory-generated guidance on commit approval.
-Plan approval, work selection, session creation, merge and push follow their own rules.
+The local commit can proceed without a remote. A push requires explicit authorization for
+its destination and scope. Plan approval, work selection, session creation and merge use
+their respective workflow boundaries.
 
 ## When to commit
 

@@ -91,11 +91,11 @@ Every run of this pack starts here, even when it only reads config.
 4. Read `<WORK_ROOT>/.factory/factory.yaml` and resolve the whole `packs.quality-gates` block
    below, plus `verification.evidence_root` (the workflow profile lists enabled packs, not their
    configuration).
-5. Run the engine gates and stop the pack if any fails:
+5. Require a passing full doctor for this work root, including `GATE_WORKSPACE`.
+   Reuse an applicable result or run:
 
    ```bash
    <PYTHON> <FACTORY_ROOT>/engine/factory.py doctor --work <WORK_ROOT>
-   <PYTHON> <FACTORY_ROOT>/engine/factory.py gate workspace --work <WORK_ROOT>
    ```
 
 6. If the resolved config and what the user is asking for disagree (for example a tool the

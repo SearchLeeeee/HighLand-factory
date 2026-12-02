@@ -5,203 +5,69 @@ description: "Opt-in pack for git policy: repo-mode aware granular commits, one 
 
 # Commit (pack)
 
-Run `factory resolve --work <WORK_ROOT> --json` for the configured paths. Start with `<wiki>/README.md`, read the current responsibility’s role-memory page if present, then use the resolved `workflow_profile`.
+Use this pack for local staging and commits when `packs.enabled` includes `commit`.
+The coordinator commits verified, in-scope changes at the [workflow checkpoints](../../skills/hl-workflow-governance/references/commit-boundaries.md) without asking for
+separate authorization. Honor an explicit request to defer a commit. Push requires explicit
+authorization covering the remote and branch.
 
-## Questioning Style
+## Step 0 — Resolve the work repo
 
-All user-facing questions must use Socratic questioning. Before asking, read
-`<FACTORY_ROOT>/skills/hl-workflow-governance/references/socratic-questioning.md`
-(relative to the located factory checkout during bootstrap). Follow that shared policy for
-chat, choice panels and workbench questions; preserve existing explicit authorization gates.
+1. Read `.factory/local.yaml`, use `factory resolve --work <work> --json`, then read the
+   resolved Wiki home, applicable role memory and workflow profile. Reuse current results in
+   a nested workflow. Before a user question apply the [shared questioning policy](../../skills/hl-workflow-governance/references/socratic-questioning.md).
+2. Read `packs.enabled` from `.factory/factory.yaml`. When enabled, this pack owns commit
+   packaging. When disabled, the workflow uses its normal project Git policy. To enable
+   it, add `commit` to the list, run `factory upgrade --apply --work <work>` and check
+   `factory doctor --work <work>`.
+3. Require a passing doctor for this configuration and work repo before staging. If the
+   machine config, profile or a required setting is missing, identify the key or failed
+   check and route config or layout repairs to `$hl-factory-doctor`.
 
-## Pack status
-
-This directory is an **optional pack**, not a core skill. Core workflow must run with
-`packs.enabled: []`; nothing in `skills/` may require this pack.
-
-- Enable: install or link `<factory>/packs/commit/` into the agent skill root, then add the id
-  to the work repo config:
-
-  ```yaml
-  packs:
-    enabled: [commit]
-  ```
-
-  Then run `factory upgrade --work <work>` (regenerates the workflow profile) and
-  `factory doctor --work <work>`.
-- Disable: remove `commit` from `packs.enabled`, rerun the two commands. No repair is needed;
-  the core workflow must still work.
-- When enabled, this pack is the only commit path for this work repo. Do not run an ad-hoc
-  commit flow beside it.
-
-## When to use
-
-Use this pack when the user asks to commit, stage, or persist changes, and at
-[workflow commit checkpoints](../../skills/hl-workflow-governance/references/commit-boundaries.md)
-when enabled. Use the active branch and checkout that own the task changes. Use the push step if
-the user explicitly authorizes it.
-
-Do not use it to inspect history or to review a diff as its primary goal.
-If the pack is disabled, or the repo topology is not `mono`/`split`, stop
-instead of improvising a different commit flow.
-
-## Step 0 — mandatory preamble
-
-1. Read `<work>/.factory/local.yaml` and resolve `factory_root` and `python`.
-   If missing or unreadable, stop: "machine config missing — run `factory init`
-   (or `$hl-factory-init`) for this work repo, then retry." Never guess interpreter paths.
-2. Read `<workflow_profile>`.
-   If missing, stop: "workflow profile missing — run `factory upgrade --apply --work <work>`,
-   then `$hl-factory-doctor`; do not hand-write the profile."
-3. Confirm the pack is enabled: `packs.enabled` in `<work>/.factory/factory.yaml` contains
-   `commit`. If not, stop and give the exact enable snippet plus the two commands above.
-4. Resolve the config keys below. Any required key missing, empty or unknown stops the pack
-   with a repair instruction. Never substitute a silent default.
-5. Run `factory doctor --work <work>`. A failing doctor stops the pack before any `git add`.
-
-## Config contract
-
-| Key | Required | Use |
-| --- | --- | --- |
-| `repo.mode` | yes | `mono` or `split`; any other value stops the pack |
-| `repo.default_branch` | yes | branch that receives the commits |
-| `repo.remote` | yes | remote name used for status and push |
-| `repo.commit.format` | yes | `conventional` or `plain`; empty/unknown stops the pack |
-| `project.language.commit` | yes | commit subject/body language |
-| `repo.code_path` | mono | code root inside the work repo |
-| `repo.wiki_path` | yes | wiki/authority root inside the work repo |
-| `repo.code_external` | split | code repo root, relative to the work repo or absolute |
-| `security.forbidden_operations` | no | paths/content classes that must never be staged |
-
-This pack declares no `packs.commit.*` keys: enabling it is the whole switch, and the policy
-values live in the core sections above.
-
-Empty-config behaviour (fail closed): no `.factory/factory.yaml`, no `repo` section, or any
-required key above absent/empty means the pack cannot run. Stop with:
-
-```text
-commit pack cannot run: <key> is missing in .factory/factory.yaml.
-Add it, run factory doctor --work <work>, then retry.
-```
-
-## Step-by-step flow
-
-### 1. Check the commit scope
-
-Apply the workflow checkpoint and its required checks when applicable. Stage and commit changes
-within the task scope without asking for separate commit approval. Honor explicit instructions to
-defer local commits. Push requires its own explicit authorization.
-
-Record the source actually reviewed or tested. An
-existing revision plus the relevant diff/new files is sufficient for ordinary work; do not invent
-extra freeze commits or require a globally clean tree merely to run checks. If an explicit
-acceptance or artifact requirement needs an immutable commit, establish that commit within the task
-scope before that check. Never attribute uncommitted changes to the old commit alone.
-
-### 2. Scan every target repo
-
-Run `git -C <repo> status --short -uall` for each repo in the current mode (`mono`: the work
-repo; `split`: the wiki repo and the code repo). Read enough diff to attribute each path.
-A dirty tree is not evidence that every dirty file belongs to this task.
-
-### 3. Attribute changes
-
-- Map each dirty path to the owner, feature/spec, or quick-change record that authorized it,
-  using the owners table in the workflow profile and the authoritative docs.
-- Read the candidate records rather than inferring ownership from a filename.
-- A path that cannot be attributed to the authorizing change is **unrelated**: exclude it,
-  leave it dirty, and report it. Never sweep it in to "clean the tree".
-- A spec-only change (documents/profiles, no implementation) is committed as documents; do not
-  invent matching code for it.
-
-### 4. Group into one-concern commits
-
-Use the configured format's types where it applies: `docs`, `feat`, `fix`, `chore`,
-`refactor`, `test`. Never lump unrelated topics. If the grouping needs five or more commits,
-present the grouping and proceed within the task scope.
-
-### 5. Order the commits
-
-1. Constraints/facts/contract documents before implementation.
-2. `mono`: docs before code within the same concern. `split`: wiki repo before code repo,
-   never combined.
-3. Config/cleanup before content inside the same concern.
-4. Deletes before adds when restructuring.
-5. Independent additions before edits that depend on them.
-
-Keep regression tests with the implementation they verify and keep a Wiki authority switch with
-its tracked routing and closure changes when they form one concern.
-
-### 6. Stage selectively
-
-Use explicit paths: `git add <path> ...`. Never `git add -A`, `git add .` or a pathspec wide
-enough to catch unrelated files, unless every dirty path belongs to that single commit.
-Before each commit verify the staged scope with `git status --short` and
-`git diff --cached --stat`.
-
-Never stage generated or local artifacts (build output, dependency caches, logs, local
-machine config, secrets, database dumps, editor state) unless the user explicitly asks and the
-project tracks them.
-
-### 7. Confirm the staged concern
-
-Inspect the actual staged paths and diff against the current concern. Leave unrelated work
-untouched and check for omitted intended files. A file count can help investigate a discrepancy;
-it is not a mandatory parallel bookkeeping system and cannot prove content correctness. Do not
-stage a phantom modification solely to make counts agree. Reuse checks whose source and conditions
-remain applicable; an evidence-only change does not require another full test run.
-
-### 8. Write the message
-
-- `repo.commit.format: conventional` → `<type>(<scope>): <summary>` or `<type>: <summary>`.
-- `repo.commit.format: plain` → `<summary>`.
-- Language: `project.language.commit`. Stable identifiers, paths and type prefixes stay ASCII.
-- Summary imperative, at most 72 characters, no vague words like `updates` or `misc`.
-- Include a concise body explaining the reason, the actual behavior or contract change and the
-  checks and results. Follow [Write messages for maintainers](../../skills/hl-workflow-governance/references/commit-boundaries.md#write-messages-for-maintainers)
-  for traceable context, compatibility implications and relevant evidence or gaps.
-
-### 9. Commit
-
-Run `git commit` only after step 6 and step 7 pass. Do not amend, rebase, force, or rewrite a
-shared branch without explicit user authorization. If the sandbox blocks writes to `.git`,
-request escalation for that exact git command and say why — do not move the repo.
-
-### 10. Push
-
-Push only with explicit push authorization, only after all intended commits exist, and only
-when the repo has no unexpected dirty state. Push to `repo.remote` / `repo.default_branch`.
-On a transient network failure retry at most three times with a short backoff; if it still
-fails, report that the commits are local and give the exact command. Never place a credential
-in a remote URL or on the command line.
-
-### 11. Report
-
-Per repo: commit hash and subject, whether it is now clean, every path still dirty and why,
-and which checks already ran (do not rerun expensive checks for the report). In `split` mode
-report both commit ids and their correspondence. Match the user's language.
-
-## Failure handling
-
-| Situation | Action |
+| Setting | Used for |
 | --- | --- |
-| Config missing / key empty | stop before staging; print the fail-closed message above |
-| Doctor fails | stop; route to `$hl-factory-doctor` |
-| Unrelated dirty paths | exclude, leave untouched, report by path |
-| Unexpected staged scope or missing intended files | inspect the actual diff and correct the affected set; counts alone do not decide correctness |
-| Stage/commit blocked by sandbox | escalate that one git command with a reason; no workaround commits |
-| Hook failure | fix the cause, or report it; `--no-verify` only with explicit authorization |
-| Push rejected non-fast-forward | stop; do not force-push; surface the divergence |
-| User interrupts | stop; on resume rescan every repo and continue only from the newest request |
+| `repo.mode`, `repo.wiki_path` | Locate the work repo in `mono` or `split` mode. |
+| `repo.code_path` (mono), `repo.code_external` (split) | Locate the code checkout that owns the changes. |
+| `repo.default_branch` | Identify the configured integration branch. Commit on the active task branch, including in a dedicated worktree. |
+| `repo.commit.format`, `project.language.commit` | Write the subject and body in the configured format and language. |
+| `security.forbidden_operations` | Enforce applicable path and content restrictions during staging. |
+| `repo.remote` | Resolve the destination **only for an authorized push**. A local-only repository can stage and commit with this value empty. |
 
-## What this pack must never do
+## Make a local commit
 
-- Never commit a failing gate, unreviewed implementation, or acceptance that has not passed, as if
-  the stage were complete.
-- Never commit unrelated dirty changes or "clean up" a tree that spans several concerns.
-- Never push without explicit authorization; never force-push or rewrite shared history.
-- Never mix wiki-repo and code-repo changes in one commit in `split` mode.
-- Never infer ownership from a filename or directory.
-- Never stage secrets, credentials, local machine config, or generated runtime artifacts.
-- Never invent a repo, branch, remote or commit format when config is empty.
-- Never claim a commit includes omitted work or that its tests cover different source changes.
+1. **Identify the change.** In each target repo inspect `git status --short -uall`, the
+   working diff and any existing staged diff. Match changes to the task, owner and reviewed
+   or tested sources. A revision plus relevant diff and new files normally identifies those
+   sources. Follow the checkpoint's rules when acceptance explicitly needs an immutable source.
+2. **Group and order.** Use one commit per concern. Follow the project's
+   `<code_ai>/_blocks/commit-granularity.md`. Put constraints and contracts before dependent
+   implementation, with config or cleanup before dependent content, removals before dependent
+   additions and prerequisites before their consumers. Keep regression tests with their change
+   and Wiki closure with its routing records. In split mode commit the Wiki and code in their
+   respective repos. For five or more commits, show the grouping and proceed.
+3. **Stage and inspect once per commit.** Stage explicit paths or attributable hunks. Inspect
+   `git diff --cached` for scope, omissions, secrets and build or machine-local artifacts.
+   Preserve pre-existing unrelated staged and unstaged work. Where both concerns touch the
+   index, commit only the proven task scope or report the precise blocker. If staged content
+   changes what was reviewed or tested, rerun the affected checks before committing.
+4. **Commit and report.** Use a precise imperative subject of at most 72 characters. For
+   `conventional` use `<type>(<scope>): <summary>` or `<type>: <summary>`; for `plain`
+   use the summary. The [message guide](../../skills/hl-workflow-governance/references/commit-boundaries.md#write-messages-for-maintainers)
+   covers the reason, change, verification and material gaps. Record each revision, scope,
+   checks and remaining dirty paths in the existing handoff, pairing Wiki and code revisions
+   when applicable. Skip empty checkpoints.
+
+A failed required gate or hook blocks that delivery commit. Fix the cause or report it.
+A hook bypass or a shared-history rewrite requires its own explicit authorization. If the
+sandbox blocks a Git write, request access for the exact command. On resumption, check the
+current diff and index before continuing.
+
+## Push
+
+Only after the user authorizes a push, resolve `repo.remote` and verify the intended commits,
+source branch, destination branch and absence of unexpected changes. If the remote or target
+is missing or outside the authorized scope, keep the commits local and identify what the
+push needs. A worktree push must respect the Feature's merge boundary.
+
+Use configured Git authentication. Retry a transient network error up to three times with a
+short backoff. On a non-fast-forward rejection, report the divergence. Report the destination
+and pushed revisions on success, or the still-local revisions and exact retry command on failure.

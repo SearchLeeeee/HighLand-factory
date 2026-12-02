@@ -8,7 +8,7 @@ Three tiers, progressive disclosure:
 
 | Tier | When | Budget | Items |
 | --- | --- | --- | --- |
-| P0 | always, one decision at a time | ~20 questions, 10-20 minutes | identity, topology, migration, runnable baseline, architecture, owners, security, authorization, evidence, workflow parameters, naming, git |
+| P0 | cover applicable items and ask only about unresolved decisions | depends on what can be detected or defaulted | identity, topology, migration, runnable baseline, architecture, owners, security, authorization, evidence, workflow parameters, naming, git |
 | P1 | "全量模式" or when a P0 answer leaves a gap | ~15 questions | CI/CD, issue tracker, MCP, model tiers, agent platforms, docs topology, license, contribution, glossary, fixtures, observability, release/versioning, dependency policy, performance baseline |
 | P2 | later, via `$hl-workflow-governance` | unlimited | anything that can change without invalidating the skeleton |
 
@@ -19,8 +19,8 @@ Rules:
   Clarify the need, test the relevant assumption or evidence, and explore consequences as needed.
   Explain why it matters. Options are for actual choices; defaults below are conditional proposals,
   not a script that leads the user to agreement. Split bundled bank entries into focused questions.
-- Detect before asking. Stack, commands, existing docs, git remotes, folder structure and licenses are auto-discovered and shown as a proposal to confirm.
-- Record every answer and every assumption in `<wiki>/engineering/init-record.md`.
+- Detect before asking. Stack, commands, existing docs, git remotes, folder structure and licenses are auto-discovered where possible. Combine detected settings and safe defaults in the plan for one confirmation.
+- Record every answer and every assumption in `<init_record>`.
 - Anything answered "unknown / decide later" becomes an explicit assumption with a re-check trigger, not a silent default.
 - Never ask a question whose answer the factory does not consume. A dead config field is a defect.
 
@@ -86,15 +86,15 @@ Adopt must additionally determine:
 
 - Which existing repository is the work repo (usually the wiki/docs repo) and which is the code repo.
 - Where the long-term wiki root is today (`wiki/`, `docs/`, or a project-specific folder name) and whether init may create a `wiki/` alias or must use the existing path.
-- Which existing files are authoritative vs stale; init never rewrites authoritative docs.
+- Which existing files are authoritative vs stale; preserve existing authoritative content and disclose any appended Wiki navigation links or missing ignore entries in the apply plan.
 - Whether an old Feature Workspace exists and must be preserved at its current path (set `layout.feature_workspace` compatibility override) or migrated later.
 - Which old skills/rules remain valid and which are replaced; produce a migration mapping in `init-record.md`.
-- A freeze tag/branch before the first adopt run, so the pre-adopt state is recoverable.
+- A recoverable pre-adopt Git baseline. Record the branch, SHA and any existing snapshot used. Identify dirty content separately. Create a local tag or branch only when needed for retention or recovery and covered by the approved plan.
 - After the skeleton is valid, run the **adopt code analysis** phase: read-only subagents analyze the codebase and the main session writes an evidence-based wiki baseline (`architecture/overview.md`, `domain/overview.md`, `implementation/overview.md`, `testing/overview.md`, `governance/runtime-and-operations.md`) plus updates to `project-facts.md` and the authority map. See `skills/hl-factory-init/references/adopt-code-analysis.md`.
 
 ## 5. Init definition of done
 
-`factory doctor --strict` must pass, and the following must exist:
+After recording the baseline and setting up local Git, `factory doctor --strict` must pass, including both the Wiki and workspace gates. The following must exist:
 
 - `.factory/factory.yaml` valid; `.factory/local.yaml` with a working Python (PyYAML); `.factory/state.json`.
 - `wiki/` skeleton valid under `validate_llm_wiki.py` (not merely a one-file wiki).
@@ -102,10 +102,10 @@ Adopt must additionally determine:
 - `<workflow_profile>` matching config hash.
 - `<code_ai>/` entry, blocks, manifests and one owner profile per configured owner.
 - `AGENTS.md` / `CLAUDE.md` bootstrap instructions.
-- Green baseline: every configured build/lint/test/verify command executed once, results recorded in `<wiki>/engineering/init-baseline.md`.
+- Green baseline: every configured build/lint/test/verify command executed once, results recorded in `<baseline_evidence>`.
 - Adopt mode only: the code-analysis phase completed, wiki baseline documents written and linked, `project-facts.md` and the authority map updated, and `factory gate wiki` passing.
-- `<wiki>/engineering/init-record.md` with answers, assumptions, detected facts and generated-file hashes.
-- Git initialized on the configured default branch.
+- `<init_record>` with answers, assumptions, detected facts and generated-file hashes.
+- Git initialized on the configured default branch for a new repository. Keep an adopted repository’s existing branch and history. An initial local commit is optional. Push requires separate explicit authorization.
 
 ## 6. What init must not do
 

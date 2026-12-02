@@ -54,7 +54,7 @@ Commands live in `factory.yaml:commands`. Add one line per command; the profile 
 - `quick_change` — allow the bounded quick-change on-ramp.
 - `review_required` / `verification_separate` — require independent review / verification roles.
 - `merge_requires_authorization` — require explicit user authorization before wiki merge.
-- `initiative_integration_required` — require Initiative-level integration evidence before any merge.
+- `initiative_integration_required` records the project integration policy. The built-in `initiative-merge-ready` command requires a registered Initiative PASS and local evidence even when this setting is false.
 
 If a gate needs new behaviour (not just on/off), that is workflow maintenance, not configuration: see section 7.
 
