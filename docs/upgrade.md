@@ -21,13 +21,22 @@ factory:
 
 ## 3. Normal upgrade
 
-```bash
-git -C <factory> pull --ff-only
-<factory>/install/upgrade.ps1                 # Windows; POSIX: install/upgrade.sh
-<factory>/install/upgrade.ps1 -Work <work> -ApplyWorkUpgrade
-factory doctor --work <work> --strict
-factory gate all --work <work>
+Use the platform-specific wrapper once. Include the pull switch only when updating the factory checkout is in scope. Omit the work and apply switches for a machine-only refresh.
+
+```powershell
+pwsh -File <factory>/install/upgrade.ps1 -Work <work> -ApplyWorkUpgrade
 ```
+
+```bash
+<factory>/install/upgrade.sh --work <work> --apply-work-upgrade
+```
+
+With the apply switch, the wrapper ends each successful work repo refresh with a strict doctor
+check that includes the Wiki and workspace gates. If applying with `factory upgrade --apply`
+directly, run `factory doctor --work <work> --strict` afterward. Resolve unrelated blocking
+failures before applying. Version mismatch and generated-file drift follow the repair paths below.
+Verified changes within the upgrade scope can be committed locally without separate approval.
+Push requires separate explicit authorization.
 
 The upgrade script (v0.1):
 
@@ -36,9 +45,15 @@ The upgrade script (v0.1):
 3. re-links `skills/` and `packs/` into the detected agent skill roots, adds new
    links, removes links whose source skill was deleted, and leaves links owned by
    other managers untouched;
-4. with `-Work` / `--work`, refreshes each work repo's `local.yaml`, runs
-   `factory upgrade --check`, and with `-ApplyWorkUpgrade` applies the refresh and
-   runs `factory doctor`.
+4. with `-Work` / `--work`, refreshes each initialized work repo's `local.yaml`
+   using the engine installed in step 2. It updates the factory path, Python and
+   platform while preserving other configured values, then runs `factory upgrade --check`.
+   If these settings are already current, the existing file and its comments stay intact.
+   With `-ApplyWorkUpgrade` / `--apply-work-upgrade`, it applies pending generated
+   changes and runs strict doctor, including when generated files are already current.
+   A failed check skips apply for that repo. Refresh, check, apply and strict doctor
+   failures are reported per repo and cause a nonzero overall exit after processing
+   the remaining repos.
 
 Restart the agent session after the script so it reloads the refreshed skills. If
 another tool manages your agent skill roots (for example a central skill manager),

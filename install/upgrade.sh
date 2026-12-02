@@ -18,6 +18,8 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALL_SCRIPT="$REPO_ROOT/install/install.sh"
 FACTORY_CMD="$REPO_ROOT/bin/factory"
+VENV_PYTHON="$REPO_ROOT/.venv/bin/python"
+REFRESH_LOCAL="$REPO_ROOT/install/refresh_work_local.py"
 
 PULL=""
 NO_SKILLS=""
@@ -77,6 +79,7 @@ if [[ ${#WORK_PATHS[@]} -eq 0 ]]; then
   exit 0
 fi
 
+failed_work=0
 for work_path in "${WORK_PATHS[@]}"; do
   if [[ ! -d "$work_path" ]]; then
     warn "work repo not found: $work_path"
@@ -87,30 +90,47 @@ for work_path in "${WORK_PATHS[@]}"; do
     continue
   fi
   step "Refreshing work repo: $work_path"
-  # Refresh machine-scoped local.yaml without touching agent links again.
-  bash "$INSTALL_SCRIPT" --work "$work_path" --no-skills
+  if ! "$VENV_PYTHON" "$REFRESH_LOCAL" "$work_path"; then
+    warn "could not refresh local.yaml for $work_path"
+    failed_work=$((failed_work + 1))
+    continue
+  fi
 
   step "Checking generated files: $work_path"
   if "$FACTORY_CMD" upgrade --work "$work_path" --check; then
-    check_failed=""
+    check_exit=0
   else
-    check_failed="1"
+    check_exit=$?
+  fi
+  if [[ "$check_exit" -ne 0 && "$check_exit" -ne 1 ]]; then
+    warn "upgrade check failed for $work_path (exit $check_exit)"
+    failed_work=$((failed_work + 1))
+    continue
   fi
 
   if [[ -n "$APPLY_WORK_UPGRADE" ]]; then
-    if [[ -n "$check_failed" ]]; then
+    if [[ "$check_exit" -eq 1 ]]; then
       step "Applying generated-file refresh: $work_path"
-      "$FACTORY_CMD" upgrade --work "$work_path" --apply
+      "$FACTORY_CMD" upgrade --work "$work_path" --apply || {
+        warn "upgrade apply failed for $work_path (exit $?)"
+        failed_work=$((failed_work + 1))
+        continue
+      }
     else
       step "Already up to date: $work_path"
     fi
-    if ! "$FACTORY_CMD" doctor --work "$work_path"; then
-      warn "doctor reported issues for $work_path; fix them before starting work"
-    fi
-  elif [[ -n "$check_failed" ]]; then
+    "$FACTORY_CMD" doctor --work "$work_path" --strict || {
+      warn "strict doctor failed for $work_path (exit $?)"
+      failed_work=$((failed_work + 1))
+    }
+  elif [[ "$check_exit" -eq 1 ]]; then
     warn "generated files need refresh in $work_path; rerun with --apply-work-upgrade"
   fi
 done
 
+if [[ "$failed_work" -gt 0 ]]; then
+  warn "$failed_work work repo upgrade(s) failed"
+  exit 1
+fi
 step "Done."
 step "Next: restart your agent session so it reloads the refreshed skills."

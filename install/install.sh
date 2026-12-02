@@ -129,24 +129,6 @@ link_skills() {
   step "$label: linked $linked skill(s) into $destination"
 }
 
-refresh_work_local() {
-  local work="$1"
-  if [[ ! -f "$work/.factory/factory.yaml" ]]; then
-    warn "--work $work is not initialized yet; run: factory init --work \"$work\""
-    return
-  fi
-  cat > "$work/.factory/local.yaml" <<EOF
-# Machine-scoped factory values. Gitignored; safe to contain absolute paths.
-factory_root: "$REPO_ROOT"
-python: "$VENV_DIR/bin/python"
-node: null
-ports: {}
-env: {}
-platform: "$(uname -s | tr '[:upper:]' '[:lower:]')"
-EOF
-  step "Refreshed $work/.factory/local.yaml"
-}
-
 step "Factory repo: $REPO_ROOT"
 ensure_venv
 ensure_pyyaml
@@ -167,7 +149,9 @@ else
   done
 fi
 
-if [[ -n "$WORK" ]]; then refresh_work_local "$WORK"; fi
+if [[ -n "$WORK" ]]; then
+  "$VENV_DIR/bin/python" "$REPO_ROOT/install/refresh_work_local.py" "$WORK"
+fi
 
 echo
 step "Done. Add this directory to PATH to call 'factory' anywhere:"

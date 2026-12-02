@@ -154,26 +154,6 @@ function Link-Skills([string]$SkillsRoot, [string]$Destination, [string]$Label) 
     Write-Step "${Label}: linked $linked skill(s) into $Destination"
 }
 
-function Refresh-WorkLocal([string]$WorkPath, [string]$VenvPython) {
-    $factoryYaml = Join-Path $WorkPath ".factory\factory.yaml"
-    if (-not (Test-Path $factoryYaml)) {
-        Write-Warn "-Work $WorkPath is not initialized yet; run: factory init --work `"$WorkPath`""
-        return
-    }
-    $localPath = Join-Path $WorkPath ".factory\local.yaml"
-    $content = @"
-# Machine-scoped factory values. Gitignored; safe to contain absolute paths.
-factory_root: "$($RepoRoot -replace '\\', '/')"
-python: "$($VenvPython -replace '\\', '/')"
-node: null
-ports: {}
-env: {}
-platform: windows
-"@
-    Set-Content -Path $localPath -Value $content -Encoding UTF8
-    Write-Step "Refreshed $localPath"
-}
-
 Write-Step "Factory repo: $RepoRoot"
 $venvPython = Ensure-Venv
 Ensure-PyYaml $venvPython
@@ -195,7 +175,10 @@ if ($NoSkills) {
     }
 }
 
-if ($Work) { Refresh-WorkLocal $Work $venvPython }
+if ($Work) {
+    & $venvPython (Join-Path $PSScriptRoot "refresh_work_local.py") $Work
+    if ($LASTEXITCODE -ne 0) { throw "Could not refresh local.yaml for $Work" }
+}
 
 Write-Host ""
 Write-Step "Done. Add this directory to PATH to call 'factory' anywhere:"

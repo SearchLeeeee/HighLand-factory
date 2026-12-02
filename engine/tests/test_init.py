@@ -16,6 +16,32 @@ from factorylib.render import Renderer
 ENGINE = Path(__file__).resolve().parents[1] / "factory.py"
 
 
+def test_installer_refresh_preserves_work_repo_settings(tmp_path: Path) -> None:
+    config.save_config(tmp_path, default_config())
+    helper = ENGINE.parents[1] / "install" / "refresh_work_local.py"
+    command = [sys.executable, str(helper), str(tmp_path)]
+    config.save_local(tmp_path, {"factory_root": "old-checkout", "env": {"demo": "custom"}})
+
+    subprocess.run(command, check=True)
+    refreshed = config.load_local(tmp_path)
+    assert Path(refreshed["factory_root"]) == util.FACTORY_ROOT
+    assert Path(refreshed["python"]) == Path(sys.executable)
+    assert refreshed["env"] == {"demo": "custom"}
+
+    local = config.local_path(tmp_path)
+    annotated = b"# Local settings\n" + local.read_bytes()
+    local.write_bytes(annotated)
+    subprocess.run(command, check=True)
+    assert local.read_bytes() == annotated
+
+    malformed = b"env: [invalid-example"
+    local.write_bytes(malformed)
+    failure = subprocess.run(command, capture_output=True)
+    assert failure.returncode != 0
+    assert b"invalid-example" not in failure.stderr
+    assert local.read_bytes() == malformed
+
+
 def test_v2_renders_code_ai_links_to_existing_engineering_facts(tmp_path):
     config = default_config()
     config["factory"]["template"] = "workspace-v2"

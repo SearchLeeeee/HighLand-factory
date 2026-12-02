@@ -31,15 +31,15 @@ Project-owned authority documents, discussion records, feature manifests, code a
 
 1. Read `<work>/.factory/local.yaml`. If missing, stop and route to `$hl-factory-init` (the work repo is not initialized) or ask the user to run `install` again.
 2. Resolve `FACTORY_ROOT` (`factory_root`) and `PYTHON` (`python`), and confirm `factory --version` runs with that interpreter.
-3. Read `<workflow_profile>`; if it is missing or unreadable, run `$hl-factory-doctor` first — upgrade on a broken repo cannot distinguish new breakage from old.
+3. Read `<workflow_profile>`; if it is missing or unreadable, use `$hl-factory-doctor` to identify the cause.
 4. Run `factory status --work <work>` before planning anything.
 
-Fail closed: missing local config, missing profile, or an already-failing doctor stops the upgrade with one concrete repair instruction.
+Handle missing or invalid machine configuration first. A missing or stale generated profile and a factory version mismatch are upgrade diagnoses. Follow the repair path below. Resolve unrelated blocking failures separately before applying the upgrade.
 
 ## Flow
 
 1. Confirm the factory checkout is updated: `factory --version`, and check `git -C <factory> log -1`.
-2. Read the current work repo state:
+2. Check the version constraint. If it excludes the engine, ask the user to choose between using a compatible engine and deliberately updating the range. Then preview the generated changes:
 
 ```bash
 factory status --work <work>
@@ -50,24 +50,22 @@ factory upgrade --work <work> --check --json
    - `create`: new generated file from a newer template
    - `overwrite`: generated file unchanged since last generation; safe to refresh
    - `skip` with "locally modified": the project edited a generated file; upgrade will not touch it — decide whether to keep the edit or revert it
-4. Confirm `factory.version` in `.factory/factory.yaml` allows the new engine. If not, ask the user to choose: pin back, or update the range and accept the upgrade.
-5. Apply:
+4. Apply within the authorized scope and verify with strict doctor, which runs both machine gates:
 
 ```bash
 factory upgrade --work <work> --apply
 factory doctor --work <work> --strict
-factory gate all --work <work>
 ```
 
-6. If a locally modified generated file matters (for example an owner profile the project customized), record the decision: keep the local edit and mark the file as project-owned, or move the customization into `factory.yaml` and regenerate.
+5. If a locally modified generated file matters (for example an owner profile the project customized), record the decision: keep the local edit and mark the file as project-owned, or move the customization into `factory.yaml` and regenerate.
 
 ## Rules
 
 - Never run upgrade with `--force` to blow through a locally modified file. `--force` is an init-time recovery flag, not an upgrade strategy.
 - Never hand-edit `.factory/state.json`.
-- Never upgrade a work repo whose doctor is already failing for unrelated reasons; fix those first, otherwise you cannot tell new breakage from old.
+- Use the current doctor results to distinguish generated drift from unrelated blocking failures.
 - If the new template set requires a config key that does not exist, the doctor will report it; add the key through `$hl-workflow-governance` (or by editing `factory.yaml` with the user) and rerun upgrade.
-- Preserve unrelated dirty git changes; upgrade must not commit.
+- Preserve unrelated dirty Git changes. The coordinator can commit verified changes within the upgrade scope without separate local commit approval, following [the shared commit rules](../hl-workflow-governance/references/commit-boundaries.md). Push requires separate explicit authorization.
 
 ## Handoff
 
