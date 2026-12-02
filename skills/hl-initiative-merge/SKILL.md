@@ -312,7 +312,8 @@ integration gate failed or blocked and preserve the evidence.
 
 After registration and the passing merge-ready check, apply the
 [Initiative integration commit checkpoint](../hl-workflow-governance/references/commit-boundaries.md).
-Record the revision or concrete commit blocker before handing off to the authorized Wiki merge.
+Reconcile deferred Leaf commits in the affected code and Wiki repos under the same checkpoint
+rules. Carry their revisions, or the remaining concrete blockers, into the Wiki handoff.
 
 ## Phase D: Authorized Wiki Merge
 
@@ -333,7 +334,8 @@ The final report distinguishes:
 - Feature gates: ready, or missing with the exact gate.
 - Initiative integration: PASS, FAIL or BLOCKED, with one evidence root.
 - Wiki merge: not started, in progress or completed, with the validator result.
-- Integration and Wiki closure commit IDs, or concrete reasons they remain uncommitted.
+- Code and Wiki revisions for the verified delivery, including any previously deferred Leaf
+  work and the reason for each outstanding in-scope change.
 - External operational follow-ups.
 - The exact next action, only if one is genuinely required.
 

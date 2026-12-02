@@ -24,3 +24,7 @@ Before the first canonical Wiki edit, the merge owner checks the discussion and 
 1. Open the accepted draft version and its destination in Penpot. Compare the current main board with the draft baseline. Apply only the accepted changes to the covered boards and states, preserving independent edits to the main design. For a new board, check its intended destination before adding it. Resolve overlapping edits with the design owner if the accepted result is ambiguous.
 2. Reopen the main board and compare its affected states and interactions with the accepted version. If the changes are already present, verify them in place. This also applies on a retry after a partial merge.
 3. Record the accepted draft reference, the verified main board link or ID and resulting version or preview in the existing merge evidence. Use the main board for any durable design reference in the Wiki. If a required merge or comparison cannot be completed, record the affected board and blocker. Resume the Wiki merge only after all accepted design changes in scope are verified on the main design.
+
+In the existing handoff, identify the final main board and the disposition of the accepted
+draft. If a board was promoted in place or is still a prototype target, say that it remains in
+use. Identify any confirmed separate copy when relevant. Deletion requires its own authorization.

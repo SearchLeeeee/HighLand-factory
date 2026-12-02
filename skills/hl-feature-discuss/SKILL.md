@@ -332,7 +332,8 @@ workbench or asking any detailed business question:
 2. Run Scope Gate for every candidate. A hard gate yields `must-split` at any score and requires splitting along an actual delivery boundary or resolving the blocker first. With no hard gates, every score yields `leaf`. At 14–24, write a short `scope_gate.risk_check` describing concrete additional acceptance.
 3. Once the boundaries are clear, allocate stable F IDs and record `depends_on` plus `wave`. Record `scope_gate.acceptance_scenario` for each active Leaf and `scope_gate.split_reason` for every additional F after the first.
 4. Run `finalize-decomposition` through `<FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py`.
-5. Select the first dependency-ready Leaf as the sole discussion target.
+5. After workspace validation, apply the [initial decomposition commit checkpoint](../hl-workflow-governance/references/commit-boundaries.md#when-to-commit)
+   and select the first dependency-ready Leaf as the sole discussion target.
 
 For a completed inventory, verify the specified Leaf, its admissible Scope Gate under the recorded
 policy (or legacy rules without a marker), satisfied dependencies and required context. Keep the

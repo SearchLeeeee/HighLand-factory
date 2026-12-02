@@ -92,15 +92,10 @@ Start from the proposal and walk the uncertainty tree one branch at a time:
 5. Ask about acceptable degradation, fallback behaviour and scope reduction only after the hard dependency is clear.
 6. Reassess feasibility after each answer.
 
-After every answer, print this short status block. Translate the labels in `[ ]` into the user's language; keep the verdict tokens ASCII:
-
-```markdown
-[Current review status]
-- Feasibility: Feasible / Conditionally feasible / Risky / Not feasible
-- Largest uncertainty: [one sentence]
-- Largest negative impact: [one sentence]
-- Current recommendation: [continue questioning / narrow scope / defer / do not proceed]
-```
+During questioning, state what changed if an answer alters the verdict, main risk or
+recommendation, then ask the next material question. When the assessment holds, go straight
+to the question. Give the verdict, decisive evidence, remaining uncertainty, downside and
+recommendation together at the decision boundary or when the user asks for status.
 
 ## Feasibility Verdicts
 
@@ -173,7 +168,9 @@ When the user confirms `Feasible` or `Conditionally feasible`, or confirms a nar
 3. Determine the actual boundaries with the shared eight-dimension Scope Gate before allocating stable F IDs and recording real `depends_on` relationships and `wave` values. Record `scope_gate.acceptance_scenario` for each active Leaf and `scope_gate.split_reason` for every additional F after the first.
 4. A hard gate yields `must-split` at any score. Split along an actual delivery boundary or resolve the blocker first. With no hard gates, every score yields `leaf`. Totals of 14–24 require a short `scope_gate.risk_check` describing concrete additional acceptance.
 5. Run `finalize-decomposition` through `<FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py`, then re-run `factory gate workspace --work <WORK_ROOT>`.
-6. Route only the first dependency-ready Leaf Feature to `$hl-feature-discuss`; the handoff must name the Initiative and the Leaf ID and point at the required prior-constraints context.
+6. Apply the [initial decomposition commit checkpoint](../hl-workflow-governance/references/commit-boundaries.md#when-to-commit).
+   Hand off the first dependency-ready Leaf to `$hl-feature-discuss` with the Initiative ID,
+   Leaf ID and required prior constraints.
 
 - `Not feasible`: stop broad exploration and state the prerequisite changes required before a new Initiative may be created.
 - `Risky`: narrow the scope first and repeat the Scope Gate before creating or routing any Leaf.

@@ -12,6 +12,7 @@ their respective workflow boundaries.
 
 | Checkpoint | Required evidence | Commit scope |
 | --- | --- | --- |
+| Initial decomposition handoff | The confirmed inventory is finalized and the workspace gate passes | The Initiative registration, required shared constraints, registered Leaf manifests and their registry entries. Commit this common baseline once before handing off independent Leaves. |
 | Leaf implementation handoff | Profiles complete and workspace gate passes | Confirmed decisions, implementation documents, Code AI profiles and their handoff manifest |
 | Leaf delivery | Fixed review and separated acceptance pass, closure reaches `ready-to-merge / ready`, workspace gate passes | Reviewed implementation with its regression tests, documentation sync, and tracked closure evidence |
 | Initiative integration | Required integration checks pass and PASS is registered against the actual sources | Tracked integration result and the evidence references needed to reproduce or understand it |
@@ -42,6 +43,13 @@ staging rules and an accurate statement of what is still pending.
   required check blocks a commit, report the concrete reason and leave that work uncommitted.
   Continue unaffected work allowed by existing gates. A commit never advances lifecycle state or
   proves that a check passed. Reuse applicable evidence when committed content matches what was checked.
+
+At Initiative delivery, revisit any deferred Leaf code or Wiki commits listed in the handoffs.
+Check the actual index and diff in each affected repo against the accepted sources. When the
+blocking sibling or shared baseline is now verified and in scope, commit the outstanding work
+in dependency order and check that the resulting revisions reproduce the accepted candidate.
+If attribution or verification is still missing, name the remaining files and blocker in the
+same handoff. Preserve other tasks' staged work and any explicit instruction to defer commits.
 
 ## Write messages for maintainers
 
