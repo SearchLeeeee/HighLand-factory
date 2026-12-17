@@ -14,6 +14,7 @@ from typing import Any
 
 from . import config as config_mod
 from . import doctor as doctor_mod
+from . import coordination
 from . import util
 from .layout import Layout, build_layout
 from .render import Plan, Renderer
@@ -696,6 +697,7 @@ def cmd_resolve(args: Any) -> int:
     local = config_mod.load_local(work)
     layout = build_layout(work, config, local)
     payload = layout.as_dict()
+    payload["binding"] = coordination.identity(layout.factory_root, config)
     payload["repo_mode"] = (config.get("repo") or {}).get("mode")
     payload["default_branch"] = (config.get("repo") or {}).get("default_branch")
     payload["factory_version"] = util.factory_version()

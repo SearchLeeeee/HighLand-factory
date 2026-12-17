@@ -5,6 +5,8 @@ description: Use when someone proposes a feature, capability, or change and want
 
 # Feasibility Grill
 
+Apply `skills/hl-workflow-governance/SKILL.md` (Implementation authority). During implementation the main session only coordinates, audits and dispatches. Assign all commands, edits, verification and delivery operations below to scoped workers. Never take over when a worker is unavailable.
+
 ## Step 0 — Load factory context
 
 Use `factory_root` from the work repo's `.factory/local.yaml` to read the
@@ -26,7 +28,7 @@ This skill writes no implementation documents, no Code AI profiles, no long-term
 
 ## Operating Mode
 
-Ask one question at a time and wait for the answer before continuing.
+Check premises first. Group only material unresolved choices. Honor individual questions on request.
 
 If a question can be answered from the work repo — code root, long-term wiki, registered Feature manifests — read those sources instead of asking the user.
 
@@ -41,7 +43,7 @@ Implementation-level detail is out of scope here. It is also out of scope to inv
 
 ## Minimum Review Input
 
-Before analysing feasibility, check whether the proposal carries enough information to review. If key context is missing, the first question must ask for the missing review input instead of pretending to assess feasibility.
+First use evidence already available. Ask only for essential information that cannot be obtained from it.
 
 Minimum useful input:
 
@@ -72,30 +74,11 @@ Avoid these unless needed to judge feasibility:
 
 ## Question Format
 
-Use the shared Socratic method. Briefly state the observed context and which feasibility judgment
-is uncertain, then ask one neutral question about the goal, assumption, evidence, counterexample,
-alternative or consequence that most affects that judgment. Follow the user's answer rather than
-a fixed decision tree. Offer realistic alternatives only when choosing is the unresolved issue.
-
-Give a conditional recommendation when evidence supports one, separately from the question, with
-its tradeoff and what could change it. A recommendation is not required with every exploratory
-question and must never dictate the user's answer.
+Follow the [shared decision policy](../hl-workflow-governance/references/socratic-questioning.md). Explain the observed fact, trade-off and recommendation.
 
 ## Question Flow
 
-Start from the proposal and walk the uncertainty tree one branch at a time:
-
-1. Clarify the intended business outcome and the success signal.
-2. Identify the exact system boundary touched.
-3. Check whether required data, timing, permissions, external services or user actions already exist.
-4. Probe the hardest dependency first — anything involving real-time behaviour, correctness guarantees, irreversible operations, user trust, persistence, or cross-module coupling.
-5. Ask about acceptable degradation, fallback behaviour and scope reduction only after the hard dependency is clear.
-6. Reassess feasibility after each answer.
-
-During questioning, state what changed if an answer alters the verdict, main risk or
-recommendation, then ask the next material question. When the assessment holds, go straight
-to the question. Give the verdict, decisive evidence, remaining uncertainty, downside and
-recommendation together at the decision boundary or when the user asks for status.
+Once the goal and decisive risks are known, return a verdict. Reopen only decisions affected by new evidence. No mandatory questionnaire or approval for an already authorized scope.
 
 ## Feasibility Verdicts
 
@@ -138,7 +121,7 @@ Prefer one of these forms:
 ## Language Rules
 
 - Match the user's language during the discussion.
-- Produce the final handoff prompt in the user's language.
+- Use the user’s language for communication.
 - Keep verdict labels ASCII: `Feasible`, `Conditionally feasible`, `Risky`, `Not feasible`.
 - Any persisted document prose uses `project.language.docs` from Step 0; stable IDs, paths, YAML keys, lifecycle enums and skill names stay ASCII regardless of language.
 
@@ -151,14 +134,14 @@ When this review writes tracked governance state, make the handoff self-containe
 - Keep confirmed conclusions, rejected directions, prerequisites, negative impacts and open questions clearly separated. Never promote a recommendation or a pending question into a confirmed constraint.
 - Declare formal `context_refs` from the Initiative and from every affected active Leaf Feature through `$hl-feature-workspace`. Required references must resolve relative to the manifest that declares them.
 - Keep a short Leaf-specific feasibility summary for its verdict and Scope Gate, referencing the initiative-level constraints instead of duplicating them.
-- Do not persist next-session prompt files. Return the immediate handoff prompt in the conversation; later prompts must be regenerated from the current manifests and referenced authority documents by `$hl-feature-progress`.
+- Use a compact resume prompt only when needed.
 - Validate the complete registry after writing the authority document or any reference. A missing required context reference is a blocking handoff error.
 
 ## Post-verdict Initiative/Feature Transition
 
 A positive verdict is a gate into governed decomposition, not a direct jump into detailed business discussion.
 
-When the user confirms `Feasible` or `Conditionally feasible`, or confirms a narrowed scope:
+When feasibility and applicable execution authority are established, proceed within that scope. Respect any explicit review checkpoint. For a single outcome delegate `feature_workspace.py register-single --registry R --title TITLE --scenario SCENARIO --owner OWNER --scores N N N N N N N N` with eight scores and `--risk-check TEXT` when required. Preserve all hard gates. This compatibility path creates one Initiative and one Leaf; reuse that registration, verify its result and skip duplicate decomposition. For multi-delivery work:
 
 1. Use `$hl-feature-workspace` to create the human-readable Initiative first.
    If this flow opened with a pending Initiative debug scope, bind its newly registered
@@ -177,79 +160,7 @@ When the user confirms `Feasible` or `Conditionally feasible`, or confirms a nar
 
 ## Final Handoff: Feature Dependency Topology and Prompt
 
-After Initiative creation, initial Feature decomposition, Scope Gate completion, `finalize-decomposition` and registry validation succeed, always return both deliverables in the conversation: the Feature dependency topology first, then one fenced, copyable handoff prompt in the user's language. The prompt names the first dependency-ready Leaf and tells the next session to use `$hl-feature-discuss`; the graph does not replace it. Keep both derived from the same validated registry and manifests.
-
-For a hard `Not feasible` verdict, produce the rejection handoff only after stating the prerequisites for revisiting the request. If no Features were registered, explicitly state that there is no Feature dependency topology yet; do not invent F IDs or a graph. A blocked decomposition or failed gate must be reported as a blocker, not a successful discussion handoff.
-
-### Feature Dependency Topology
-
-- Render a Mermaid `flowchart TD` from the final validated Initiative inventory and Feature manifests after all required splits. Include every active Leaf Feature, including isolated nodes with no dependencies; omit superseded split parents from the execution graph.
-- Label each node with its full stable F ID, title and recorded `wave`. Include referenced completed prerequisites with their status so no dependency edge loses its source. Use full IDs to avoid ambiguity.
-- Draw `A --> B` exactly when B declares A in `depends_on`: prerequisite to dependent. State this arrow direction beside the graph. Do not infer edges from numbering, wave, prose or a proposed execution order.
-- Identify the first dependency-ready Leaf selected for the handoff and keep its ID consistent with the prompt. Briefly state which dependencies still block downstream Features. A wave is only a scheduling hint; it does not by itself establish readiness or safe parallel execution.
-- Treat the graph as a view of the validated manifests, not another authority or a persisted next-session prompt. Do not present a graph with unresolved or cyclic dependencies as a validated handoff.
-
-### Copyable Handoff Prompt
-
-For a prompt continuing the same enrolled `factory-flow` task, prepend its continuation marker per
-`hl-workflow-governance/references/execution-preparation.md`.
-
-The prompt must include:
-
-- Work root, Initiative ID and title, target Leaf ID and title, and their manifest paths
-- Every required `context_refs` input as an explicit must-read path, including shared prior constraints
-- Original feature description
-- Feasibility verdict
-- Recommended direction, or the rejection rationale
-- Key assumptions that must be preserved
-- Reasons for not recommending, deferring or narrowing, when applicable
-- Main implementation difficulties and negative impacts, at feasibility level
-- Directions that must be avoided, without code-level detail
-- Open questions that `$hl-feature-discuss` may still resolve
-- An explicit instruction to continue with `$hl-feature-discuss`
-- An explicit instruction that feasibility conclusions are prior constraints and must not be re-litigated without new evidence
-
-Structure to render in the user's language (keep IDs, paths, skill names and verdict tokens ASCII):
-
-```markdown
-Continue with $hl-feature-discuss for the following feature.
-
-## Workspace and target Leaf
-- Work root: [WORK_ROOT]
-- Initiative: [ID, title and manifest path]
-- Leaf Feature: [full F ID, title and manifest path]
-- Dependency status: [why this is the first dependency-ready Leaf]
-- Required prior context: [explicit must-read paths resolved from required context_refs]
-
-## Feature description
-[original description]
-
-## Technical feasibility verdict
-[Feasible / Conditionally feasible / Risky / Not feasible, plus one sentence]
-
-## Recommended direction
-[continue / narrow scope / defer / alternative / do not proceed]
-
-## Why not recommending / deferring / narrowing
-- [reason]
-
-## Prior assumptions that must hold
-- [assumption]
-
-## Implementation directions to avoid
-- [direction]
-
-## Known implementation difficulty and negative impact
-- [difficulty or impact]
-
-## Questions the product discussion may still resolve
-- [question]
-
-## Prior constraints that must not be re-argued
-- [constraint]
-
-Continue at the business and requirements level. Unless new factual evidence appears, do not reopen the technical feasibility argument; treat the conclusions above as discussion constraints.
-```
+Summarize the decision, constraints and next eligible Leaf. Use a dependency graph only when helpful. Transfer authorization and recording continuity via a compact prompt only for a real handoff.
 
 ## Feature Workspace Gate
 

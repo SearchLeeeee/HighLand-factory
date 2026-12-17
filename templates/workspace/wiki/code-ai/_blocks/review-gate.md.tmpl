@@ -43,6 +43,10 @@
 
 ## 复审与失效
 
+采用绑定工厂 `skills/hl-feature-workspace/SKILL.md` 的 Independent review receipt 协议时，首次进入评审由执行者走 `handoff`，返工、恢复或接续旧的在途评审先由执行者迁移到同阶段 `review / in-progress`。重开验收也会更新 `review_round` 并清除旧验收，须重新核查变更范围。历史已完成验收不回写。
+
+独立评审者检查前运行 `feature_workspace.py review-source --feature FILE`。工具自动选择 `.factory/worktrees/<feature-id 小写>`，核对 Git 公共目录、注册路径、`feature/<feature-id 小写>` 分支和 HEAD。双仓审该工作树根，单仓审树内 `repo.code_path`。只有未使用功能工作树时才审常规代码根；身份不符或预期工作树缺失时暂停，不回退到主干。工作树身份已纳入来源摘要。按[评审 Agent 契约](review-agent-contract.md)记录本轮结果。轮次或源码摘要变化时旧回执不能过门禁；可复用仍适用的原结论，但必须核实差异并定向复审，不能只替换摘要。主编排者独立核对角色分离与关键依据，声明本身不能证明身份。
+
 - 修复后必须复审；复审覆盖变更面与受影响发现，并确认没有引入新问题。
 - 契约、范围或依赖方向变化时，按实际影响扩大复审；只有影响整个评审对象时才完整复审。
 - 来源变化只使受影响结论失效，单纯 HEAD、证据或生命周期记录变化不自动作废其他有效结果。

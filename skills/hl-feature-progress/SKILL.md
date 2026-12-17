@@ -7,12 +7,9 @@ description: Use when the user asks for feature progress, remaining work, blocke
 
 On an initialized work repo run `factory resolve --work <WORK_ROOT> --json`, read `<wiki>/README.md` first, then the current responsibility’s page in `<role_memory>/` if present. Use the returned paths and follow `<FACTORY_ROOT>/skills/hl-workflow-governance/references/wiki-memory.md` for role routing and task experience.
 
-## Questioning Style
+## Decision guidance
 
-All user-facing questions must use Socratic questioning. Before asking, read
-`<FACTORY_ROOT>/skills/hl-workflow-governance/references/socratic-questioning.md`
-(relative to the located factory checkout during bootstrap). Follow that shared policy for
-chat, choice panels and workbench questions; preserve existing explicit authorization gates.
+Use the shared decision policy in `skills/hl-workflow-governance/references/socratic-questioning.md`. Ask only about consequential unresolved choices.
 
 Remain strictly read-only. Do not create, edit, transition, repair or delete workspace files. Work
 correctly in a fresh session without relying on chat history.

@@ -15,7 +15,7 @@ Greenfield `init` skips this phase: there is no code to analyze.
 ## Output contract
 
 Analysis subagents write findings to `.factory/analysis/<slice>.md` (gitignored). They never
-edit the wiki. The main session synthesizes those findings into the long-term wiki:
+edit the wiki. A documentation worker synthesizes those findings into the long-term wiki:
 
 | Target | Content |
 | --- | --- |
@@ -37,7 +37,7 @@ and link it, or ask the owner.
 
 Dispatch these in parallel when the platform supports subagents. Each subagent is read-only,
 has one slice, and returns the fixed handoff below. If the platform has no subagent facility,
-run the slices sequentially in the main session.
+pause analysis until a worker is available. Use serial assignment with one slot.
 
 | ID | Scope | Questions |
 | --- | --- | --- |

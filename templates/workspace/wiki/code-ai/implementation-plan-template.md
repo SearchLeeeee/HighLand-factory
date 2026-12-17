@@ -1,6 +1,6 @@
 # Feature 实施计划模板
 
-> 本模板是 Feature Code AI 实施计划的唯一格式来源。编排者在实际代码调研后，将本文件复制到 Feature 的 `code-ai/implementation-plan.md` 并填写；每个 Feature 只维护一份当前计划。
+> 本模板是 Feature Code AI 实施计划的唯一格式来源。跨角色或高风险任务由执行者在实际代码调研后，将本文件复制到 Feature 的 `code-ai/implementation-plan.md` 并填写；每个 Feature 只维护一份当前计划。
 >
 > 计划负责把已确认的需求转成可执行顺序，不替代讨论 workbench、领域实现文档、权威 Wiki 或 agent profile。使用相对路径引用来源，不复制整段需求。
 

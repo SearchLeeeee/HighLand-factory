@@ -1,9 +1,11 @@
 ---
 name: hl-feature-discuss
-description: Use when exactly one dependency-ready Leaf Feature is ready to be refined into confirmed conclusions, domain implementation documents and executable Code AI profiles inside the feature workspace. Reuses explicitly chosen, applicable discussion and development preferences; automatically continues from completed documents to profile generation without another user confirmation, advances lifecycle state only at skill boundaries and hands off to `$hl-feature-orchestrator` in a new session, because discussion and code implementation never share a session.
+description: Resolve material decisions for a registered Leaf, record the specification and route authorized implementation to a dedicated coordinator.
 ---
 
 # Feature Discuss
+
+Apply `skills/hl-workflow-governance/SKILL.md` (Implementation authority). During implementation the main session only coordinates, audits and dispatches. Assign all commands, edits, verification and delivery operations below to scoped workers. Never take over when a worker is unavailable.
 
 ## Step 0 — Load factory context
 
@@ -18,69 +20,15 @@ in that checkout. Require a passing doctor including the workspace validator. Re
 
 ## Purpose
 
-Turn one registered Leaf Feature into a durable feature workspace: a conclusion-only workbench, then domain implementation documents, then executable Code AI profiles.
+Prepare one dependency-ready Leaf using the existing decomposition or the single-Feature compatibility path. Retain stable IDs, dependency checks, safety boundaries and the user's actual authorization.
 
-The core pattern is: verify that the parent Initiative's initial Feature decomposition is finalized, take exactly one dependency-ready Leaf Feature, classify its domains, list every known question before detailed questioning, resolve applicable discussion and parallel development preferences, confirm conclusions, derive the acceptance scope and consolidate the workbench at discussion wrap-up, ask for explicit confirmation that discussion is complete, then write the implementation documents in `project.language.docs`, automatically finish the profile phase through `$hl-feature-profile-generate` without another user confirmation, and hand off to `$hl-feature-orchestrator` in a new session.
+## Discussion Mode
 
-Discussion and code implementation never share a session. This session owns the workbench, the domain implementation documents and the Code AI profiles; it never writes application code, never dispatches owner implementation subagents, and never runs review or acceptance.
+Apply [decision guidance](../hl-workflow-governance/references/socratic-questioning.md). Use code and real data to check premises, infer safe defaults and inherit applicable decisions. Ask only where the answer changes outcomes. Group independent questions or honor the requested pace. Do not require a mode selector, a complete question inventory or ceremonial closing approval.
 
-## Discussion Mode (resolve before detailed questions)
+## Parallel Development Mode
 
-After Step 0, confirm the single Leaf target. For a fresh request such as “继续 F02 的讨论”,
-resolve its full ID from the validated registry and perform the read-only flow lookup in
-`hl-feature-progress/SKILL.md` for that target. Reuse a lookup already performed for this
-request. A match resumes the existing recording using its returned records root; a miss
-continues normally. This lookup also applies when discussion was invoked directly.
-
-Resolve the discussion mode before
-writing detailed questions or conclusions. Prefer the current workbench's recorded choice. If
-absent, inherit a mode the user explicitly chose for the same Initiative when that choice is
-available in a formally referenced workbench or authorized handoff. State its source and continue;
-do not re-ask merely because this is another Leaf. Without an explicit recorded choice, ask one
-startup question:
-
-- **Interactive (default)** — one decision at a time, highest implementation impact first. Best for ambiguous, security-sensitive or contract-changing features.
-- **Batch review** — write the complete initial question inventory and detailed question blocks into `discussion/workbench.md` in one pass, let the user answer, accept or defer them in bulk, then process the batch and continue with another batch or switch to interactive for the remaining high-risk items.
-
-When a choice is needed, use the structured choice panel when the platform provides one; otherwise ask one concise question with these two options and allow a custom answer. Retain the selected or inherited choice and its source in the conversation and include it under `## Discussion mode` at the next workbench save. The user may change it at any time. A mode preference never supplies product decisions or authorization.
-
-Both modes are equal in rigor: the same inventory, the same confirmation rule, the same phase gates and the same lifecycle transitions. Batch mode changes the interaction order, not the evidence standard.
-
-### Batch review rules
-
-- Write every known question before asking the user to review; each block carries context, one
-  neutral Socratic question, the assumption or evidence being examined, implementation impact,
-  and test or acceptance impact where relevant. Add options for actual decisions and conditional
-  recommendations only when justified. Dependent follow-ups wait for the user's answer.
-- Keep each batch reviewable: group by domain and impact, at most about 10-12 questions per batch. If the inventory is larger, send the next batch after processing the first.
-- The user may answer by Q ID, explicitly accept a recommendation, defer a question with a reason, or ask to switch to interactive mode.
-- Agent recommendations and silence are not confirmation. Only an explicit answer, or an explicit "accept recommendation for Q-xxx", becomes a confirmed conclusion.
-- Security, irreversible-operation, contract-changing, permission and cross-owner boundary questions require an explicit per-question answer; they cannot be covered by a blanket "accept all".
-- After processing a batch: retain confirmed conclusions and statuses in the conversation, re-inventory newly discovered questions, and continue in the selected mode unless the user requests a change or the next decision needs clarification. Save the answers together with the next batch or at discussion wrap-up.
-- Batch mode resolves behaviour, ownership and contract decisions and uses the same wrap-up rules and phase confirmation as interactive mode.
-
-## Parallel Development Mode (check applicability at startup)
-
-This skill still discusses exactly one Leaf Feature. Before the first detailed question, after
-resolving the discussion mode, check whether other Leaf Features of the same Initiative can be
-developed at that moment. A prior development choice is reusable only when its explicit
-authorization covers this Feature and current owner, file, contract and isolation conditions
-still apply; do not infer worktree authorization from a discussion-mode preference.
-
-1. Read the workspace `README.md` section on ordering and parallelism and the schema section on dependencies and wave.
-2. Enumerate the sibling Leaf Features from the registry and the Initiative manifest. A sibling counts as parallelizable at this moment only when all of these hold:
-   - it is a Leaf, and not `cancelled` or `superseded`;
-   - every `depends_on` entry is satisfied: `completed`, or `ready-to-merge / ready` with passed acceptance and complete closure;
-   - it has no blocking child;
-   - its implementation file scope does not overlap this Feature's, and it does not change the same contract.
-   Owner IDs identify responsibility; sharing an owner ID alone does not block parallel work.
-   There is no numeric concurrency cap: the disjointness test above plus worktree code isolation is what makes concurrent work safe. Coordinate shared work-root files and Git merge/index operations as necessary.
-3. Run `feature_workspace.py report` and use its ready and next-action lines as evidence. Never infer parallelism from numbering or from `wave` alone; `wave` is only a scheduling hint.
-4. If at least one sibling qualifies and no applicable authorized choice exists, ask one startup question before writing detailed questions: develop in the shared checkout sequentially, or open a dedicated git worktree for this Feature so the other Features can be developed in parallel. Use the structured choice panel when the platform provides one, put the worktree option first with its tradeoff (isolation buys parallel throughput, at the cost of a later merge-back), and accept a custom answer. When reusing a choice, state its source and applicability. If no sibling qualifies, state that in one line and continue without asking.
-5. Retain the answer in the conversation and include it under `## Parallel development` at the next workbench save.
-6. Recheck a recorded parallel development choice against current dependencies and scope; continue it when still applicable and authorized. Resolve a concrete conflict before proceeding rather than repeating the whole startup interview.
-
-Recorded worktree mode is an implementation decision carried to the implementation session; it is not a lifecycle value. The worktree is created and used by `$hl-feature-orchestrator`, which works in it and does not propose merging it back to `repo.default_branch` before the Feature reaches `ready-to-merge / ready`.
+Use serial execution by default. When parallel delivery matters, verify dependencies, file and contract disjointness, worktree isolation and applicable authorization. Record a decision once and reassess only changed conditions.
 
 ## Workspace Rules
 
@@ -100,22 +48,12 @@ feat-<slug>/
     workbench.md
 ```
 
-- Treat `code-ai/` and `code-ai/README.md` as planned targets during discussion. Create them only after the user confirms the discussion is complete.
-- After confirmation, create only the domain folders this feature actually needs, named after the project's real domains from the profile owners table. Prefer a project-native taxonomy over a generic list; a longer-lived `wiki/` taxonomy wins over an invented one.
+- Create only necessary task material within authorization. Respect a discussion-only request.
 
 ## Phase Gate Rules
 
-Treat discussion, implementation documents and Code AI profiles as separate recorded phases. After discussion approval, document production and profile generation run continuously in the same session; the documents-to-profiles boundary needs no additional user confirmation.
-
-During the discussion phase:
-
-- Within the work repo, create or update only the feature root and `discussion/workbench.md`.
-- Do not create final domain implementation documents.
-- Do not create Code AI profile files.
-- Use implementation-document targets and profile targets as planned paths only.
-- Before asking detailed questions, enumerate every known question with stable IDs. Interactive mode keeps this inventory in the conversation until the workbench save; batch review writes the inventory and reviewable question blocks before user review.
-- For frontend page changes in either mode, start with the [frontend page design discussion](../hl-workflow-governance/references/frontend-page-design.md). Resolve the Penpot proposal or the user's choice to skip before taking up dependent implementation questions.
-- In interactive mode keep asking one unresolved question at a time until material decisions about behaviour, domain ownership and contracts are confirmed or explicitly deferred. In batch-review mode write reviewable batches of pending questions and wait for the user's bulk review; never treat silence or your own recommendation as confirmation.
+Record discussion, specification and routing completion at the existing boundaries. Proceed within previously authorized scope once material choices are settled. If scope is discussion-only or requires approval, pause at that boundary. The assigned worker records the following:
+- For visible behavior use [frontend design](../hl-workflow-governance/references/frontend-page-design.md) proportionally. Reuse applicable designs and precise criteria.
 - Summarize behavior added, preserved, removed, or degraded relative to the current system. A high-impact removal or degradation requires explicit per-item confirmation, even in batch review; do not bury it in blanket acceptance of recommendations.
 - For behavior, contract, or compatibility changes, use `<current topic index linked from the Wiki home>` to identify relevant current authority documents and check them for semantic conflict. Resolve or explicitly route any conflict before implementation documents and profiles are produced. Do not scan unrelated wiki areas.
 At discussion wrap-up in either mode, derive the acceptance scope, required test cases and observable pass/fail criteria from confirmed requirements, existing system behavior and project constraints. Incorporate any acceptance requirements the user has already stated. If a check exposes a material unresolved product requirement, resolve or explicitly defer that requirement before closing the discussion.
@@ -123,161 +61,31 @@ At discussion wrap-up in either mode, derive the acceptance scope, required test
 - Classify visual/interaction impact when deriving the criteria. When in scope, require persistent evidence tied to the tested build, route/state, and viewport. When not applicable, record why.
 - For required criteria that depend on an external source, check available evidence for the required sample, window and inputs. Use an existing authorized read-only probe when evidence is insufficient and the probe can resolve the question. Record a concrete passing scenario, any acceptable substitute evidence and what remains unverified without a real sample. Resolve a material ambiguity at the existing discussion boundary.
 
-Save the accumulated workbench in one pass. Summarize confirmed conclusions, behavior changes, relevant authority documents checked for material changes, visual/interaction evidence requirements or the reason they do not apply, pending or deferred questions, planned document and profile targets, and the derived acceptance scope, required test cases and criteria. The sole routine wrap-up question asks for explicit confirmation to enter the implementation-documents phase.
-
-Only after explicit confirmation may you create domain folders, final documents, `code-ai/README.md` and profile files.
-
-That discussion-completion confirmation covers both implementation documents and Code AI profiles. Do not ask the user to approve the completed documents or confirm the profile phase again. Honor an explicit documents-only scope or pause instruction.
-
 ### Workbench save timing
 
-Follow the shared discussion-persistence policy in `references/socratic-questioning.md` under
-`$hl-workflow-governance`. In interactive mode, keep answers, inventory changes, mode choices
-and document/profile targets in the conversation; create or update the workbench at wrap-up.
-Keep that state in the conversation while waiting for a reply, after a wait timeout, and across
-turn endings. Save only at wrap-up or at an explicit boundary below.
-Do not read or rewrite it after each answer. Read an existing workbench once at entry and
-inspect additional authority pages only when the next decision needs new evidence.
-
-Save earlier for the shared policy's pause, handoff, compaction, user-requested save or governed
-scope-change boundaries. Reconcile any concurrent file edits before saving. If the final
-confirmation adds or changes a conclusion, save that delta before advancing. The discussion-completion
-confirmation, lifecycle transitions and gates still apply.
+A worker records material decisions and exceptions once at wrap-up or an actual save boundary. Preserve existing references; avoid duplicating criteria or tracking resolved questions individually.
 
 ### Session boundary
 
-- This session ends at `code-ai-profiles / completed`. It never starts implementation, never writes application code, never dispatches an implementation subagent, and never runs review or acceptance — those belong to a new session running `$hl-feature-orchestrator`.
-- Before ending, record the boundary through the state machine with `--next-skill hl-feature-orchestrator` and an instruction naming the feature root, then emit the copyable startup prompt from `## Handoff Prompt`.
-- If the user asks to implement in this same session, decline and point at the startup prompt instead: mixing discussion and implementation makes the discussion conclusions unverifiable and loses the independent review and separated acceptance boundary.
+Use [handoff](#handoff-prompt) after validating the package.
 
 ## Discussion Workbench
 
-The workbench is conclusion-only. It is not a chat transcript and not the final authority document.
-
-```markdown
-# <Feature> Discussion Workbench
-
-## File role
-[One paragraph: conclusion-only workbench; records the question inventory, confirmed decisions, open questions, domain classification, document targets and profile targets.]
-
-## Feature summary
-[One paragraph in user/business language.]
-
-## Domain classification
-- Primary domain:
-- Supporting domains:
-- Rationale:
-
-## Discussion mode
-- selected: interactive | batch-review
-- recorded at: <date or step>
-
-## Parallel development
-- selected: sequential | worktree
-- parallel features considered: <feature IDs, or none>
-- recorded at: <date or step>
-
-## Discussion rules
-- Follow the mode chosen at startup: interactive asks one question at a time; batch-review writes a reviewable batch of pending questions and waits for the user's bulk review.
-- Every question carries context, a neutral Socratic question, the assumption or evidence being
-  examined, implementation impact, and test or acceptance impact when relevant. Include options
-  only for actual choices and conditional recommendations only when supported by evidence.
-- Wait for confirmation before recording a conclusion.
-- Record only confirmed conclusions and still-open questions.
-- Keep answers in the conversation during questioning; consolidate this workbench at wrap-up or an earlier required save boundary.
-- Keep unresolved questions until answered or explicitly deferred.
-- Record the acceptance scope, test cases and criteria derived at wrap-up.
-- Include the behavior-change, authority-consistency, and visual/interaction acceptance summaries required above; high-impact behavior loss needs individual confirmation.
-
-## Known constraints
-[Confirmed boundaries, dependencies, compatibility requirements, excluded scope.]
-
-## Confirmed conclusions
-[Grouped by topic or domain.]
-
-## Behavior change summary
-- Added:
-- Preserved:
-- Removed or degraded:
-- High-impact removals confirmed individually:
-
-## Authority consistency check
-- Relevant authority documents from `<current topic index linked from the Wiki home>`:
-- Semantic conflicts and resolution:
-
-## Acceptance scope
-- Covered behavior and regression risks:
-- Required test cases and observable pass/fail criteria:
-
-## Visual and interaction acceptance
-- In scope: yes | no
-- For page changes: confirmed Penpot boards/version and covered states, or the scope for which the user chose to proceed without a mockup.
-- For a new or revised draft, identify its destination in the main design and the main version it was based on, if one existed.
-- Evidence required or reason not applicable:
-
-## Question inventory
-[All known questions, stable IDs, kept until answered, deferred or split.]
-
-| ID | Domain | Question | Why it matters | Status |
-
-## Pending questions
-### Q-001: <question>
-Context:
-Assumption or evidence to examine:
-Decision and acceptance impact:
-Options (only for a concrete choice):
-Conditional recommendation (if supported):
-Decision status: pending
-
-## Implementation document targets
-- `<domain>/<doc>.md`:
-
-## Code AI profile targets
-- `code-ai/README.md`:
-- `code-ai/<domain>-implementation-agent-profile.md`:
-```
-
-If a workbench already exists, read it first and continue from its pending questions and confirmed conclusions rather than restarting the inventory.
+Use `discussion/workbench.md` as a short decision record. Include changed and preserved behavior, approval for material removals, relevant source checks, scope, visual impact, blockers and links to the specification. Omit empty headings. Explicitly identify unconfirmed decisions.
 
 ## Question Loop
 
-Run this loop until the feature is stable enough to document:
-
-0. Before detailed questions, list all known questions with stable IDs in the conversation; retain inventory and pending-section changes until the save boundary.
-1. Reuse the workbench and relevant authority context read at entry; inspect additional pages only when a decision needs new evidence.
-2. Pick the unresolved decision with the highest implementation impact.
-3. Ask one neutral Socratic question grounded in the user's latest answer and known evidence.
-4. Explain why this uncertainty matters.
-5. Probe a relevant concept, assumption, evidence, alternative or consequence; use options only
-   when an actual choice is ready to be made.
-6. If supported, state a conditional recommendation separately from the question and name its
-   tradeoff. When the user requests a recommendation for every question, put the recommendation
-   and its conditions in the same question card, following the shared questioning policy.
-7. Wait for the answer; follow up only on a remaining material uncertainty, then confirm the conclusion.
-8. Retain the explicit conclusion and question status in the conversation; ask the next unresolved question without a routine file write.
-9. Retain document-target and profile-target changes for the same consolidated save.
-10. Follow the shared wrap-up rules to derive and record acceptance coverage and request phase confirmation.
-11. At the discussion-to-documents boundary, initialize and validate the complete five-dimension `consistency_matrix` before creating documents or advancing lifecycle state.
-
-When the user asks what remains, summarize unresolved decisions and risks only.
+Verify uncertain facts. Ask only about consequential choices with no applicable answer. Honor one-at-a-time discussion when requested.
 
 ## Batch Review Loop
 
-Use this loop instead of the interactive loop when batch-review mode is selected.
-
-1. Build or refresh the complete question inventory (stable IDs, domain, why it matters).
-2. Write independent Socratic pending-question blocks for the next reviewable batch: context, one neutral question, the premise or evidence under examination, implementation impact, and test or acceptance impact. Add alternatives or a conditional recommendation only where useful; dependent follow-ups wait.
-3. Tell the user which batch is ready and how to answer: by Q ID, explicitly accept a recommendation, defer with a reason, or ask to switch to interactive mode.
-4. Wait. Do not record any conclusion from silence or from your own recommendation.
-5. Process the answers in the conversation: retain explicit conclusions, deferred items with their reasons, inventory statuses and targets; do not save each individual answer.
-6. Re-inventory newly discovered questions; either prepare the next batch, saving accumulated answers with it in one pass, or switch to interactive mode for the remaining high-risk items and save at wrap-up.
-7. Repeat until material decisions about behaviour, ownership and contracts are confirmed or explicitly deferred, then follow the shared wrap-up rules to derive and record acceptance coverage and request phase confirmation.
+If requested, group independent choices and store the outcomes once. Never assume silence means approval.
 
 ## Implementation Documents Phase
 
 Before creating documents, initialize the feature manifest `consistency_matrix` with all five required dimensions: `business`, `architecture`, `contract`, `code`, `testing`. For each dimension record a real owner, relative `source_refs` that exist, and long-term wiki `promotion_targets`; use `pending` or `in-progress` while evidence is missing. Persist that manifest change through `$hl-feature-workspace` and re-run `factory gate workspace --work <WORK_ROOT>`; stop if it fails. The matrix is a lifecycle gate, not a conclusion to infer later.
 
-When discussion is stable and the user explicitly confirms entry into the documents phase, create or update one implementation document per needed domain. Documents are written in `project.language.docs`; code identifiers, file paths, API names, schema field names and quoted source terms stay as they are. Each document contains:
+Within the authorized scope, organize the specification by actual ownership, with one source for each criterion.
 
 - Purpose and scope.
 - Confirmed behaviour.
@@ -298,24 +106,15 @@ Keep each document authoritative for its own domain; do not paste the workbench 
 
 ## Code AI Profile Phase
 
-After the documents are ready, record `implementation-docs / completed` through `$hl-feature-workspace` with `--next-skill hl-feature-profile-generate`, and run `factory gate workspace --work <WORK_ROOT>`. On PASS, immediately follow `$hl-feature-profile-generate` in this same session. Do not end with a documents-only delivery, ask for another confirmation, or require a separate user invocation. Do not maintain a second set of profile-generation rules here.
+After the documents are ready, record `implementation-docs / completed` through `$hl-feature-workspace` with `--next-skill hl-feature-profile-generate`, and run `factory gate workspace --work <WORK_ROOT>`. On PASS, immediately follow `$hl-feature-profile-generate` in this same session. Honor documents-only scope. Otherwise continue without another confirmation or user invocation. Do not maintain a second set of profile-generation rules here.
 
 If required inputs are missing, a gate fails, or an unresolved requirement changes the confirmed scope or acceptance criteria, repair or route that specific gap before generating profiles. Ask only for the unresolved decision when user input is needed; do not replace the removed phase confirmation with a generic permission question.
 
-That skill produces, under the feature root's `code-ai/`, an index plus reading, per-domain implementation, review and verification profiles. Profiles compose generic constraints from `<code_ai>/` by relative-path reference and carry only feature-specific business logic, implementation boundaries, test requirements and acceptance criteria.
-
-Profiles must instruct the future implementer to work from the matching domain document, and not to reopen product discussion unless it hits a documented blocker.
+The worker writes a compact `code-ai/README.md` routing index. Reuse common roles, with task-specific deltas and acceptance links only where needed.
 
 ## Quality Bar
 
-A complete discussion first produces only the workbench. After discussion-completion confirmation, the complete package produces:
-
-- A registered feature workspace under `<feature_workspace>/`.
-- A concise `discussion/workbench.md` with domain classification, confirmed decisions, pending questions and targets.
-- Domain implementation documents in `project.language.docs`, each covering required test cases and acceptance criteria.
-- A `code-ai/README.md` index under `code-ai/`.
-- Executable profiles under `code-ai/`, generated per `$hl-feature-profile-generate`, referencing `<code_ai>/` by relative path.
-- One copyable startup prompt for a new session running `$hl-feature-orchestrator`, per `## Handoff Prompt`.
+Check the registered Leaf, relevant decisions, authoritative specification, acceptance IDs, evidence boundaries and executable owner routing. Apply the project gates. Omit duplicate role files.
 
 Do not finish with chat discussion only when the user asked for durable files.
 
@@ -365,63 +164,4 @@ Then re-run `factory gate workspace --work <WORK_ROOT>`. Never report a transiti
 
 ## Handoff Prompt
 
-Discussion and code implementation never share a session. This skill ends at `code-ai-profiles / completed`; the implementation runs in a new session started by one copyable prompt.
-
-Before ending:
-
-1. Require the successful `$hl-feature-profile-generate` result for this package, including its
-   recorded `code-ai-profiles / completed` boundary and passing workspace gate. In a direct
-   profile-generation session, use its own result and continue here with step 2.
-2. Apply the [Leaf handoff commit checkpoint](../hl-workflow-governance/references/commit-boundaries.md) to the completed discussion and profile package. Include the resulting revision or concrete commit blocker in the handoff.
-3. Emit exactly one fenced, copyable prompt in the user's language, directly in the response.
-4. If the user has explicitly authorized creating and starting the next implementation session,
-   dispatch this prompt only after the profiles-completed boundary and workspace gate pass. Carry
-   any applicable, explicitly chosen model and reasoning preference from the current workbench or
-   authorized handoff, and report the actual session created. Otherwise say that the prompt must
-   be pasted into a new session. Never create a session from a model preference alone, never hand
-   off unfinished documents/profiles, and do not start implementation in this session.
-
-For a prompt continuing the same enrolled `factory-flow` task, prepend its continuation marker per
-`hl-workflow-governance/references/execution-preparation.md`. The self-contained task body follows in this order:
-
-- the invocation: `$hl-feature-orchestrator <Feature ID>`, plus `FACTORY_ROOT`, `WORK_ROOT` and the feature root path;
-- the current lifecycle position (`phase: code-ai-profiles`, `state: completed`) and the objective: advance this Feature to `ready-to-merge / ready`, keeping that one goal until it is recorded;
-- the must-read paths: resolved Wiki home, the current responsibility’s role memory if present, `feature.yaml`, `discussion/workbench.md`, each domain implementation document, and `code-ai/README.md` with the profiles it indexes;
-- the confirmed conclusions and constraints in short form, and the deferred questions marked explicitly as deferred so they are not reopened as discussion;
-- for page changes, the frontend criterion and its confirmed design reference or recorded no-mockup scope;
-- the critical inherited conditions with their formal source sections, stated directly rather
-  than only hidden in the must-read list; include linked object/artifact/session/sequence conditions
-  when applicable, without copying all background;
-- any predecessor evidence the next step needs: its actual record, proven scope, relevant identity
-  and continuation/configuration reference, reuse limits and missing entry points. List required
-  checks still unexecuted/unverified/blocked; documentation completion is not application evidence;
-- the recorded parallel development choice from `## Parallel development`. When it is `worktree`, add: create `<WORK_ROOT>/.factory/worktrees/<feature-id-lowercase>` on branch `feature/<feature-id-lowercase>` after the `check-ignore` precondition, work inside it, keep manifests and evidence in `WORK_ROOT`, and never propose merging back to `repo.default_branch` before the Feature is `ready-to-merge / ready`;
-- the mandatory end state: recorded `ready-to-merge / ready` with passing fixed review, separated acceptance, complete closure and a passing `factory gate workspace`;
-- the handoff commit revision or concrete blocker;
-- the prohibitions: no product re-discussion, no hand-editing `phase`/`state`, no push or merge
-  without separate explicit authorization.
-
-Render section labels in the user's language; keep IDs, paths, YAML keys, lifecycle enums and skill names ASCII:
-
-```text
-Use $hl-feature-orchestrator <FEATURE_ID> in work repo <WORK_ROOT> to advance Leaf Feature <FEATURE_ID> (<title>).
-
-- FACTORY_ROOT: <FACTORY_ROOT>
-- WORK_ROOT: <WORK_ROOT>
-- feature root: <feature_workspace>/initiatives/<initiative>/features/<feature>
-- lifecycle: phase=code-ai-profiles, state=completed; profiles already generated
-- goal: advance this Feature to ready-to-merge / ready (implementation and doc sync, fixed review,
-  separated acceptance, closure gate, recorded transition with a passing factory gate workspace);
-  keep this one goal until it is recorded
-- read first: feature.yaml, discussion/workbench.md, <domain>/*.md, code-ai/README.md and the
-  profiles it indexes
-- confirmed conclusions: <short list>
-- critical inherited constraints: <conditions + formal source sections>
-- evidence to reuse/continue, when needed: <record, scope, identity, entry and limits; missing entry is a gap>
-- required work not yet verified: <remaining checks/blockers; do not prefill PASS>
-- deferred questions (do not reopen discussion): <short list>
-- parallel development: sequential | worktree (<worktree path and branch when worktree>)
-- local commits: <handoff revision or concrete blocker>
-- do not: reopen product discussion, hand-edit phase/state, push or merge without separate
-  explicit authorization
-```
+After `code-ai-profiles / completed` and workspace validation, dispatch the applicable commit checkpoint through the delivery worker. Preserve authorized recording continuity. A discussion or planning request stops here. For authorized implementation with compact context, switch to `$hl-feature-orchestrator` coordination without extra confirmation. Otherwise transfer the objective, authority, decision summary, dependencies, evidence pointers and remaining scope to a clean coordinator. Supply a copyable resume prompt only if requested or automatic transfer is unavailable. Never grant new authority during transfer.

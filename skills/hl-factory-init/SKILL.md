@@ -5,14 +5,13 @@ description: Use when a user wants to create a new HighLand-factory work repo or
 
 # Factory Init
 
+Apply `skills/hl-workflow-governance/SKILL.md` (Implementation authority). During implementation the main session only coordinates, audits and dispatches. Assign all commands, edits, verification and delivery operations below to scoped workers. Never take over when a worker is unavailable.
+
 On an initialized work repo run `factory resolve --work <WORK_ROOT> --json`, read `<wiki>/README.md` first, then the current responsibility’s page in `<role_memory>/` if present. Use the returned paths and follow `<FACTORY_ROOT>/skills/hl-workflow-governance/references/wiki-memory.md` for role routing and task experience.
 
-## Questioning Style
+## Decision guidance
 
-All user-facing questions must use Socratic questioning. Before asking, read
-`<FACTORY_ROOT>/skills/hl-workflow-governance/references/socratic-questioning.md`
-(relative to the located factory checkout during bootstrap). Follow that shared policy for
-chat, choice panels and workbench questions; preserve existing explicit authorization gates.
+Use the shared decision policy in `skills/hl-workflow-governance/references/socratic-questioning.md`. Ask only about consequential unresolved choices.
 
 ## What this skill is for
 
@@ -29,7 +28,7 @@ This skill is the **conversation**. The engine (`factory init` / `factory adopt`
 
 ## Hard rules
 
-1. Ask one focused Socratic question at a time: start from detected facts and the user's answer,
+1. Group related material questions: start from detected facts and the user's answer,
    clarify the need or premise, then examine the relevant evidence or consequence. Explain why it
    matters. Offer 2-3 options only for an actual decision; recommendations are conditional and
    separate from the neutral question. Follow the shared questioning policy for panel formatting.
@@ -132,8 +131,8 @@ Skip this step for greenfield `init`: there is no code to analyze.
 For adopt, after apply and an initial doctor without blocking failures:
 
 1. Read `references/adopt-code-analysis.md` completely.
-2. Dispatch the analysis slices as **read-only subagents** — `repo-map`, `core-logic`, `data-contracts`, `operations`, `tests`, `security-privacy`, `domain-glossary`. Run them in parallel when the platform supports it. If the platform has no subagent facility, run the slices sequentially in the main session.
-3. Each subagent writes only `<work>/.factory/analysis/<slice>.md` and never edits code, wiki or git. If it cannot write files, it returns the fixed handoff and the main session records it.
+2. Dispatch the analysis slices as **read-only subagents** — `repo-map`, `core-logic`, `data-contracts`, `operations`, `tests`, `security-privacy`, `domain-glossary`. Run them in parallel when the platform supports it. With one slot run assignments sequentially. Without worker capability, pause the dependent analysis.
+3. Each subagent writes only `<work>/.factory/analysis/<slice>.md` and never edits code, wiki or git. If it cannot write files, it returns the fixed handoff and a designated documentation worker records it.
 4. Synthesize the findings into the wiki baseline documents listed in the reference: `architecture/overview.md`, `domain/overview.md`, `implementation/overview.md`, `testing/overview.md`, `governance/runtime-and-operations.md`.
 5. In the same pass update `<current topic index linked from the Wiki home>`, `<project_facts>`, all affected MOC links, and append the analysis summary to `<init_record>`.
 6. Never invent behaviour: cite relative source paths, mark unknowns, record conflicts between README and code instead of repeating the README. Never write secrets or absolute machine paths.

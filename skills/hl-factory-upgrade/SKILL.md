@@ -5,14 +5,13 @@ description: Use when the factory checkout has been updated (git pull), when fac
 
 # Factory Upgrade
 
+Apply `skills/hl-workflow-governance/SKILL.md` (Implementation authority). During implementation the main session only coordinates, audits and dispatches. Assign all commands, edits, verification and delivery operations below to scoped workers. Never take over when a worker is unavailable.
+
 On an initialized work repo run `factory resolve --work <WORK_ROOT> --json`, read `<wiki>/README.md` first, then the current responsibility’s page in `<role_memory>/` if present. Use the returned paths and follow `<FACTORY_ROOT>/skills/hl-workflow-governance/references/wiki-memory.md` for role routing and task experience.
 
-## Questioning Style
+## Decision guidance
 
-All user-facing questions must use Socratic questioning. Before asking, read
-`<FACTORY_ROOT>/skills/hl-workflow-governance/references/socratic-questioning.md`
-(relative to the located factory checkout during bootstrap). Follow that shared policy for
-chat, choice panels and workbench questions; preserve existing explicit authorization gates.
+Use the shared decision policy in `skills/hl-workflow-governance/references/socratic-questioning.md`. Ask only about consequential unresolved choices.
 
 ## What this skill is for
 
@@ -65,7 +64,7 @@ factory doctor --work <work> --strict
 - Never hand-edit `.factory/state.json`.
 - Use the current doctor results to distinguish generated drift from unrelated blocking failures.
 - If the new template set requires a config key that does not exist, the doctor will report it; add the key through `$hl-workflow-governance` (or by editing `factory.yaml` with the user) and rerun upgrade.
-- Preserve unrelated dirty Git changes. The coordinator can commit verified changes within the upgrade scope without separate local commit approval, following [the shared commit rules](../hl-workflow-governance/references/commit-boundaries.md). Push requires separate explicit authorization.
+- Preserve unrelated dirty Git changes. The assigned delivery worker can commit verified changes within the upgrade scope without separate local commit approval, following [the shared commit rules](../hl-workflow-governance/references/commit-boundaries.md). Push requires separate explicit authorization.
 
 ## Handoff
 

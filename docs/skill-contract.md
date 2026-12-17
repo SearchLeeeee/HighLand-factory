@@ -41,7 +41,7 @@ Resolve the Code AI library, workflow profile, process roots and registry indepe
 
 ## 3. Skill step 0 (mandatory preamble)
 
-On an initialized work repo, apply these steps once for the current target. Bootstrap
+During implementation the main session only coordinates, audits and dispatches. Authorize scoped workers for execution under [implementation authority](../skills/hl-workflow-governance/SKILL.md#implementation-authority). On an initialized work repo one entry worker performs the steps once per target. Use the project binding, inspect `binding.matches_engine` and `binding.revision`, and never mix global skill bodies with the bound engine. Route a mismatch back to the bound checkout before any writes. When available consult `binding.capabilities` and `binding.enforcement`. Skip unavailable optional diagnostics; a missing mandatory capability blocks only dependent work. Bootstrap
 and repair skills use their own entry when the configuration they create or repair is missing.
 
 1. Locate `WORK_ROOT` (the directory containing `.factory/`). Read `.factory/local.yaml`

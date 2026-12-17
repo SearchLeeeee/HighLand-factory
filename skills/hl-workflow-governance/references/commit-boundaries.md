@@ -1,6 +1,6 @@
 # Workflow Commit Checkpoints
 
-At the checkpoints below, the coordinating agent commits the completed, verified work locally
+At the checkpoints below, the assigned delivery worker commits the completed, verified work locally
 within the task scope, before the next handoff or final report. Local staging and commits at these
 checkpoints require no separate user authorization or handoff permission. Honor an explicit request
 to defer commits. This rule supersedes earlier factory-generated guidance on commit approval.

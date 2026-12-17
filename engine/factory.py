@@ -21,7 +21,7 @@ ENGINE_DIR = Path(__file__).resolve().parent
 if str(ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(ENGINE_DIR))
 
-from factorylib import commands, measurement, util  # noqa: E402
+from factorylib import commands, measurement, util, coordination  # noqa: E402
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -105,6 +105,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
+        # Discovery remains available to diagnose mismatches. Never run a mixed
+        # engine/template/validator set, even when both VERSION files agree.
+        discovery = (commands.cmd_resolve, commands.cmd_status, commands.cmd_init, commands.cmd_adopt)
+        if getattr(args, "work", None) and args.func not in discovery:
+            coordination.require_binding(Path(args.work).expanduser().resolve())
         return int(args.func(args))
     except util.FactoryError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

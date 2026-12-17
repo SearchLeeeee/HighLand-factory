@@ -10,6 +10,17 @@ from factory import main
 ENGINE = Path(__file__).resolve().parents[1] / "factory.py"
 
 
+def test_sqlite_uri_for_extended_windows_path():
+    from pathlib import PureWindowsPath
+    from factorylib.flow_scopes import sqlite_uri
+    for drive in ("C", "z"):
+        path = PureWindowsPath(rf"\\?\{drive}:\work space\#job%1\flow.sqlite3")
+        for mode in ("ro", "rw", "rwc"):
+            assert sqlite_uri(path, mode) == f"file:///{drive}:/work%20space/%23job%251/flow.sqlite3?mode=" + mode
+    unc = PureWindowsPath(r"\\server\share\file")
+    assert sqlite_uri(unc, "ro") == unc.as_uri() + "?mode=ro"
+
+
 def call(work, action, *args, flow="delivery", check=True):
     selector = [] if action == "lookup" else ["--flow", flow]
     return subprocess.run([sys.executable, str(ENGINE), "debug", "flow", action, *selector, *map(str, args)],

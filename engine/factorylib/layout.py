@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from . import util
-from .workspaces import PROCESS_WORKSPACE_DIRS, retained_workspace_root
+from .workspaces import PROCESS_WORKSPACE_DIRS, retained_workspace_root, workspace_name
 
 WIKI_SUBDIRS = {
     **PROCESS_WORKSPACE_DIRS,
@@ -31,6 +31,7 @@ class Layout:
     code_ai: Path
     workflow_profile: Path
     registry: Path
+    retained_registry: Path | None
     init_record: Path
     baseline_evidence: Path
     factory_yaml: Path
@@ -45,12 +46,6 @@ class Layout:
         if self.template == "workspace-v2" and engineering_facts.is_file():
             return engineering_facts
         return self.code_ai / "project-facts.md"
-
-    @property
-    def retained_registry(self) -> Path | None:
-        if self.retained_process_root:
-            return self.retained_process_root / WIKI_SUBDIRS["feature_workspace"] / "registry.yaml"
-        return None
 
     def as_dict(self) -> dict[str, str]:
         paths = {
@@ -75,6 +70,7 @@ class Layout:
             paths["retained_process_root"] = str(self.retained_process_root)
             for key, name in PROCESS_WORKSPACE_DIRS.items():
                 paths[f"retained_{key}"] = str(self.retained_process_root / name)
+        if self.retained_registry:
             paths["retained_registry"] = str(self.retained_registry)
         return paths
 
@@ -103,21 +99,30 @@ def build_layout(work: Path, config: dict[str, Any], local: dict[str, Any] | Non
     process = resolve_path(work, workflow.get("workspace_root") or ("workspace" if v2 else str(wiki))).resolve()
     if not process.is_relative_to(work) or process == work:
         raise util.FactoryError("workflow.workspace_root must be a directory inside the work repository")
+    feature_workspace = process / WIKI_SUBDIRS["feature_workspace"]
+    registry = feature_workspace / "registry.yaml"
+    retained_root = retained_workspace_root(work, config, process)
+    retained_registry = retained_root / WIKI_SUBDIRS["feature_workspace"] / "registry.yaml" if retained_root else None
+    if "retained_registry" in workflow:
+        retained_registry = (work / workspace_name(workflow["retained_registry"])).resolve()
+        if retained_root or retained_registry.parent != feature_workspace or retained_registry == registry:
+            raise util.FactoryError("workflow.retained_registry must be a separate file beside the active registry")
     engineering = wiki / ("engineering" if v2 and process != wiki else "governance")
     return Layout(
         template=(config.get("factory") or {}).get("template", "workspace-v1"),
         process_root=process,
-        retained_process_root=retained_workspace_root(work, config, process),
+        retained_process_root=retained_root,
         role_memory=wiki / "role-memory",
         work=work,
         code=code,
         wiki=wiki,
-        feature_workspace=process / WIKI_SUBDIRS["feature_workspace"],
+        feature_workspace=feature_workspace,
         quick_workspace=process / WIKI_SUBDIRS["quick_workspace"],
         refactor_workspace=process / WIKI_SUBDIRS["refactor_workspace"],
         code_ai=wiki / WIKI_SUBDIRS["code_ai"],
         workflow_profile=engineering / "workflow-profile.md",
-        registry=process / WIKI_SUBDIRS["feature_workspace"] / "registry.yaml",
+        registry=registry,
+        retained_registry=retained_registry,
         init_record=engineering / "init-record.md",
         baseline_evidence=resolve_path(work, str(verification.get("baseline_evidence") or "wiki/validation/init-baseline.md")),
         factory_yaml=work / ".factory" / "factory.yaml",

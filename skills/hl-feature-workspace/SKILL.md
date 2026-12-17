@@ -5,11 +5,11 @@ description: Use when a workflow skill needs to create, validate, transition, sp
 
 # Feature Workspace
 
-On an initialized work repo run `factory resolve --work <WORK_ROOT> --json`, read `<wiki>/README.md` first, then the current responsibility’s page in `<role_memory>/` if present. Use the returned paths and follow `<FACTORY_ROOT>/skills/hl-workflow-governance/references/wiki-memory.md` for role routing and task experience.
+On an initialized work repo use the current `factory resolve --work <WORK_ROOT> --json` binding. Consult `<wiki>/README.md` and the relevant page in `<role_memory>/` as needed. Follow `<FACTORY_ROOT>/skills/hl-workflow-governance/references/wiki-memory.md` for role routing and task experience.
 
 ## Questioning Style
 
-All user-facing questions must use Socratic questioning. Before asking, read
+Ask only about material unresolved choices. Use
 `<FACTORY_ROOT>/skills/hl-workflow-governance/references/socratic-questioning.md`
 (relative to the located factory checkout during bootstrap). Follow that shared policy for
 chat, choice panels and workbench questions; preserve existing explicit authorization gates.
@@ -60,8 +60,69 @@ reusing preparation never replaces independent review or separated verification.
 ```
 
 Transition and integration commands take the same registry/feature/initiative arguments, plus
-`--output` for the handoff and `--evidence` for the integration result. Run `validate` after every
-manifest change; its exit status is the gate.
+`--output` for the integration handoff and `--evidence` for the integration result.
+
+The implementation coordinator decides and delegates. Only the assigned executor may run
+mutating commands. Reuse valid entry checks. Run `validate` after manifest writes unless the
+operation already checked the persisted registry and returned a successful receipt.
+
+- For one delivery outcome use `register-single --registry R --title TITLE --owner OWNER
+  --scenario SCENARIO --scores N N N N N N N N`. Pass every applicable `--hard-gate REASON`
+  (refuses registration), and `--risk-check TEXT` for totals of 14 or more. The executor
+  derives inputs from the decision already made. The single Leaf uses a generated compatibility
+  Initiative and the normal integration PASS, merge authorization and retained history route.
+- Use `summary --registry R --feature-id Ixxx-Fxx` for recorded status, combined registry/parent/Feature digest, five coverage
+  signals and retained routing. Unknown evidence is not acceptance.
+- After approval use `handoff --registry R --feature F --to TARGET --expected-phase P
+  --expected-state S --expected-digest SHA256`. Targets in order are implementation, review,
+  acceptance and ready-to-merge. Keep formal implementation-evidence and review-evidence
+  context refs. Check actual review and acceptance verdicts before requesting advancement.
+  The command completes the previous step and enters the next in one replacement; its
+  receipt includes the completed phase and persisted gate result. Use existing transition
+  commands for same-phase rework, blocking and resumption. Do not regress phases.
+- After interruptions, inspect the persisted summary before retrying. A .writing guard records
+  the writer PID. Only reclaim a confirmed stale guard after checking disk state. Reconcile
+  unpublished registration folders before retrying. Never overwrite an existing container.
+
+### Independent review receipt
+
+The executor starts each review or re-review with `review / in-progress` through the
+handoff (first entry) or same-phase transition (rework, resume, or legacy in-flight
+review). This issues a fresh review_round. Reopening acceptance in-progress also
+rotates the round and clears previous acceptance, so re-review the changed scope.
+Legacy completed acceptance records are not rewritten.
+
+Before inspection, the independent reviewer runs `review-source --feature FILE` and
+copies its three fields verbatim into the YAML header of the existing local
+`review-evidence` Markdown file. Keep one current reference and preserve earlier
+findings separately or below the latest verdict. The source digest uses the bound code
+checkout's tracked and non-ignored new file contents, excluding the Wiki and process
+roots. The reviewer inspects the same checkout the executor used. Before merge,
+`review-source` automatically selects the registered `.factory/worktrees/<feature-id-lowercase>`
+under WORK_ROOT and verifies repository, branch and HEAD. Split uses the worktree root,
+mono uses its configured code subdirectory. An unexpected tree, missing managed
+branch checkout or different repository blocks review. Shared checkout is used only
+without the managed worktree and branch. The digest covers that checkout's entire
+configured code scope because an incomplete changed-file list can omit dependencies.
+Re-review affected changes before refreshing the digest.
+
+```markdown
+---
+feature_id: I007-F01
+review_round: "<review-source value>"
+source_digest: "<review-source value>"
+implementer: "<implementation agent ID>"
+reviewer: "<separate review agent ID>"
+independent: true
+verdict: PASS
+---
+Scope, decisive observations, findings and remaining limitations.
+```
+
+Use FAIL or BLOCKED for outstanding issues. The gate checks distinct declared
+identities, explicit PASS, a nonempty report, the round and current source. This
+declaration does not authenticate the reviewer. The coordinator verifies actual
+role separation and findings before authorizing the handoff.
 
 The generated integration handoff carries declared acceptance goals and required context, with
 manifest/evidence links resolved relative to its output file. These are source navigation and
@@ -163,5 +224,12 @@ actions, or closure-gate failures.
 
 Lifecycle changes belong to this skill's state machine and must be invoked through the configured
 Python interpreter; never edit `phase` or `state` with generic write operations. Run `validate` after
-every manifest change and retain the audit receipt. Manifest prose may be edited directly, but a
+each write without a persisted gate receipt. Manifest prose may be edited directly, but a
 change that alters lifecycle meaning must go through a transition command instead.
+
+After an authorized semantic merge and full Wiki gate, prepare the retained marker and semantic
+route, finalize the historical manifest, then run the existing hl-history-trace checksum command.
+Use `archive-record --initiative-manifest I --feature-id ID --merge-evidence RELATIVE_FILE`
+to derive the external routing entry from the sealed files and integration PASS. It only emits
+a candidate. The assigned executor applies it at the authorized switch, then validates the
+registry, retained routing and Wiki. Missing or stale evidence prevents generating a record.

@@ -159,6 +159,9 @@ class GeneratedBlocks:
         if self.layout.retained_process_root:
             retained = self.layout.retained_process_root.relative_to(self.layout.work).as_posix()
             rows.extend(f"| `{retained}/{name}/` | 原位置保留的历史，只按明确路径或编号追溯。 |" for name in roles)
+        elif self.layout.retained_registry:
+            index = self.layout.retained_registry.relative_to(self.layout.work).as_posix()
+            rows.append(f"| `{index}` | 同工作区的只读 Feature 历史索引。 |")
         return rows
 
     def workflow_profile_layout(self, owner: dict[str, Any] | None = None) -> str:

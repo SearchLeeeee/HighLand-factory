@@ -12,8 +12,13 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
+import json
+from contextlib import contextmanager
 import os
 import re
+import secrets
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -24,6 +29,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "engine"))
 from factorylib.workspaces import retained_registry_for  # noqa: E402
+from factorylib.layout import build_layout  # noqa: E402
 
 PHASES = [
     "intake",
@@ -168,6 +174,12 @@ def transition_feature(
     updated = copy.deepcopy(feature)
     updated["phase"] = target_phase
     updated["state"] = state
+    if target_phase == "review" and state == "in-progress":
+        updated["review_round"] = secrets.token_hex(16)
+    if target_phase == current_phase == "acceptance" and state == "in-progress":
+        # Rework during acceptance needs fresh independent review before closure.
+        updated["review_round"] = secrets.token_hex(16)
+        updated.pop("acceptance", None)
     if next_action is None:
         updated.pop("next_action", None)
     else:
@@ -620,6 +632,14 @@ def write_feature(path: Path, feature: dict[str, Any]) -> None:
     write_yaml(path, feature)
 
 
+def retained_initiative_roots(registry: Path) -> tuple[Path, ...]:
+    return tuple(
+        (registry.parent / entry["manifest"]).resolve().parent
+        for entry in load_yaml(registry).get("initiatives", [])
+        if entry.get("manifest")
+    )
+
+
 def apply_transition(
     feature_path: Path,
     *,
@@ -638,8 +658,13 @@ def apply_transition(
     """
     for parent in feature_path.resolve().parents:
         enclosing_registry = parent / "registry.yaml"
-        if enclosing_registry.is_file() and retained_registry_for(enclosing_registry) == enclosing_registry:
-            raise ValueError("the retained Feature workspace is read-only")
+        if enclosing_registry.is_file():
+            archive = retained_registry_for(enclosing_registry)
+            if archive == enclosing_registry or (
+                archive and archive.parent == parent
+                and any(feature_path.resolve().is_relative_to(root) for root in retained_initiative_roots(archive))
+            ):
+                raise ValueError("the retained Feature workspace is read-only")
     feature = load_yaml(feature_path)
     initiative = None
     if phase == "discussion" and feature.get("phase") in PHASES[:PHASES.index("discussion")]:
@@ -688,8 +713,12 @@ def apply_transition(
             errors.extend(merge_readiness_errors(candidate))
     if errors:
         raise ValueError("; ".join(sorted(set(errors))))
+    check_review_boundary(feature_path, feature, updated)
     if not dry_run:
-        write_feature(feature_path, updated)
+        with exclusive_writer(feature_path.resolve()):
+            if load_yaml(feature_path) != feature:
+                raise ValueError("feature changed during transition")
+            write_feature(feature_path, updated)
     return updated
 
 
@@ -722,6 +751,7 @@ def validate_context_refs(
     *,
     document_path: Path,
     workspace_root: Path,
+    retained_roots: tuple[Path, ...] = (),
 ) -> list[str]:
     refs = document.get("context_refs", [])
     if refs is None:
@@ -760,7 +790,7 @@ def validate_context_refs(
         except ValueError:
             errors.append(f"{label} points outside workspace: {raw_path}")
             continue
-        if retained_merged_feature_root(resolved, workspace_root) is not None:
+        if any(resolved.is_relative_to(root) for root in retained_roots) or retained_merged_feature_root(resolved, workspace_root) is not None:
             errors.append(
                 f"{label} points into retained merged Feature source: {raw_path}; "
                 "use canonical long-term wiki authority instead"
@@ -774,8 +804,11 @@ def validate_context_refs(
 def load_registry(
     path: Path, *, overrides: dict[Path, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    registry = _load_registry(path, overrides)
     retained = retained_registry_for(path)
+    retained_roots = ()
+    if retained and retained != path.resolve() and retained.parent == path.resolve().parent:
+        retained_roots = retained_initiative_roots(retained)
+    registry = _load_registry(path, overrides, retained_roots=retained_roots)
     if retained and retained != path.resolve():
         archive = _load_registry(retained, None)
         terminal = {"completed", "cancelled", "superseded"}
@@ -794,7 +827,7 @@ def load_registry(
 
 
 def _load_registry(
-    path: Path, overrides: dict[Path, dict[str, Any]] | None,
+    path: Path, overrides: dict[Path, dict[str, Any]] | None, *, retained_roots: tuple[Path, ...] = (),
 ) -> dict[str, Any]:
     def read_document(document_path: Path) -> dict[str, Any]:
         candidate = (overrides or {}).get(document_path.resolve())
@@ -808,7 +841,7 @@ def _load_registry(
         initiative = read_document(initiative_path) if entry.get("manifest") else copy.deepcopy(entry)
         initiative["_manifest_path"] = str(initiative_path)
         initiative_context_errors = validate_context_refs(
-            initiative, document_path=initiative_path, workspace_root=root,
+            initiative, document_path=initiative_path, workspace_root=root, retained_roots=retained_roots,
         )
         if initiative_context_errors:
             initiative["_context_ref_errors"] = initiative_context_errors
@@ -828,7 +861,7 @@ def _load_registry(
                 feature["_container_manifest_path"] = str(initiative_path)
             feature["_workspace_root"] = str(root)
             feature_context_errors = validate_context_refs(
-                feature, document_path=feature_path, workspace_root=root,
+                feature, document_path=feature_path, workspace_root=root, retained_roots=retained_roots,
             )
             if feature_context_errors:
                 feature["_context_ref_errors"] = feature_context_errors
@@ -966,9 +999,356 @@ def validate_registry(registry: dict[str, Any]) -> list[str]:
     return sorted(set(errors))
 
 
+HANDOFFS = {
+    "implementation": ("code-ai-profiles", "Assign the approved work to an executor."),
+    "review": ("implementation", "Assign independent review."),
+    "acceptance": ("review", "Assign separate verification."),
+    "ready-to-merge": ("acceptance", "Check integration and merge authority."),
+}
+
+
+def digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+@contextmanager
+def exclusive_writer(path: Path):
+    # One manifest, not a project lease. Never delete a competing writer's guard.
+    guard = path.with_name("." + path.name + ".writing")
+    try:
+        stream = guard.open("x", encoding="ascii")
+    except FileExistsError as exc:
+        raise ValueError(f"writer exists: {guard}; verify owner and disk state before recovery") from exc
+    try:
+        with stream:
+            stream.write(str(os.getpid()))
+        yield
+    finally:
+        guard.unlink(missing_ok=True)
+
+
+def checked_registry(path: Path, overrides=None):
+    registry = load_registry(path, overrides=overrides)
+    errors = validate_registry(registry)
+    if errors:
+        raise ValueError("; ".join(errors[:4]))
+    return registry
+
+
+def task_digest(registry: Path, parent: Path, feature: Path) -> str:
+    parts = "".join(digest(p) for p in (registry, parent, feature))
+    return hashlib.sha256(parts.encode("ascii")).hexdigest()
+
+
+def task_summary(registry_path: Path, feature_id: str) -> dict[str, Any]:
+    """Report the recorded verdict, never infer acceptance from a file's existence."""
+    for parent in checked_registry(registry_path)["initiatives"]:
+        for item in parent["features"]:
+            if item["id"] != feature_id:
+                continue
+            path = evidence_manifest_path(item)
+            matrix = item.get("consistency_matrix", {})
+            return {
+                "id": feature_id, "phase": item["phase"], "state": item["state"],
+                "digest": task_digest(registry_path, Path(parent["_manifest_path"]), path) if path else None,
+                "archived": bool(parent.get("_retained") or item["phase"] == "merged"),
+                "acceptance": item.get("acceptance", {}).get("passed"),
+                "coverage": {name: matrix.get(name, {}).get("status", "unknown")
+                             for name in CONSISTENCY_DIMENSIONS},
+                "route": item.get("retained_source", {}).get("route"),
+                "evidence_count": len(item.get("acceptance", {}).get("evidence") or []),
+            }
+    raise ValueError(f"unknown feature: {feature_id}")
+
+
+def _git(root, *args):
+    result = subprocess.run(["git", "-C", str(root), *args], capture_output=True, check=False)
+    if result.returncode:
+        raise ValueError("cannot verify repository for review")
+    return result.stdout.decode("utf-8").rstrip("\r\n")
+
+
+def _review_checkout(layout, repo, feature_id):
+    if not re.fullmatch(r"I\d{3,}-F\d{2,}", feature_id):
+        raise ValueError("invalid review feature")
+    split = repo.get("mode") == "split"
+    owner = layout.code if split else layout.work
+    if Path(_git(owner, "rev-parse", "--show-toplevel")).resolve() != owner:
+        raise ValueError("wrong code repository root")
+    relative = layout.code.relative_to(owner)
+    candidate = layout.work / ".factory" / "worktrees" / feature_id.lower()
+    if candidate.resolve() != candidate:
+        raise ValueError("linked worktree path is not permitted")
+    branch = "refs/heads/feature/" + feature_id.lower()
+    registered = _git(owner, "worktree", "list", "--porcelain", "-z").split("\0\0")
+    paths = [Path(row.split("\0", 1)[0][9:]).resolve() for row in registered if row.startswith("worktree ")]
+    if candidate in paths or candidate.exists():
+        if candidate not in paths or not candidate.is_dir():
+            raise ValueError("missing or unregistered feature worktree")
+        common = ("rev-parse", "--path-format=absolute", "--git-common-dir")
+        if (Path(_git(candidate, "rev-parse", "--show-toplevel")).resolve() != candidate
+                or Path(_git(candidate, *common)).resolve() != Path(_git(owner, *common)).resolve()
+                or _git(candidate, "symbolic-ref", "HEAD") != branch):
+            raise ValueError("wrong feature worktree repository or branch")
+        tree = candidate
+        identity = (branch, _git(candidate, "rev-parse", "HEAD"))
+    else:
+        if _git(owner, "for-each-ref", "--format=%(refname)", branch):
+            raise ValueError("feature branch exists without its expected worktree")
+        tree = owner
+        identity = ("shared", _git(owner, "symbolic-ref", "HEAD"))
+    code = tree / relative
+    if code.resolve() != code or not code.is_dir() or Path(_git(code, "rev-parse", "--show-toplevel")).resolve() != tree:
+        raise ValueError("wrong code directory in review checkout")
+    excluded = [] if split else [tree / p.relative_to(owner) for p in (layout.process_root, layout.wiki)]
+    if not split:
+        excluded.append(tree / ".factory" / "worktrees")
+    return code, excluded, (*identity, str(tree), relative.as_posix())
+
+
+def review_source(path, feature):
+    """Fingerprint actual code bytes, including additions, independent of Git staging."""
+    if not feature.get("review_round"):
+        raise ValueError("start a fresh review round with transition --phase review --state in-progress")
+    for work in path.resolve().parents:
+        config = work / ".factory" / "factory.yaml"
+        if config.is_file():
+            settings = load_yaml(config)
+            layout = build_layout(work, settings)
+            break
+    else:
+        raise ValueError("no project binding for review source")
+    if not path.resolve().is_relative_to(layout.feature_workspace):
+        raise ValueError("review source outside bound project or missing code checkout")
+    code, excluded, identity = _review_checkout(layout, settings["repo"], feature["id"])
+    result = subprocess.run(
+        ["git", "-C", str(code), "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "."],
+        capture_output=True, check=False,
+    )
+    if result.returncode:
+        raise ValueError("cannot enumerate bound code checkout")
+    fingerprint = hashlib.sha256()
+    fingerprint.update(json.dumps(identity).encode("utf-8") + b"\0")
+    count = 0
+    for raw in sorted(set(result.stdout.split(b"\0")) - {b""}):
+        p = code / raw.decode("utf-8")
+        if p.is_symlink() or not p.resolve().is_relative_to(code):
+            raise ValueError("unsupported linked source in review scope")
+        if any(p.is_relative_to(folder) for folder in excluded):
+            continue
+        if not p.exists():
+            continue
+        if not p.is_file():
+            raise ValueError("nested repository requires separate source verification")
+        fingerprint.update(raw + b"\0" + digest(p).encode("ascii"))
+        count += 1
+    if not count:
+        raise ValueError("empty code review scope")
+    return {"feature_id": feature["id"], "review_round": feature["review_round"],
+            "source_digest": fingerprint.hexdigest()}
+
+
+def check_review_boundary(path, feature, updated):
+    leaving = feature["phase"] == "review" and (
+        updated["phase"] == "acceptance" or updated["state"] == "completed")
+    closing = feature["phase"] == "acceptance" and (
+        updated["phase"] == "ready-to-merge" or updated["state"] == "completed")
+    if not leaving and not closing:
+        return
+    if feature.get("state") == "blocked" or feature.get("blocked_by"):
+        raise ValueError("resume the blocked phase before advancing")
+    if closing and "review_round" not in feature and feature.get("state") == "completed":
+        return  # Already completed legacy acceptance, subject to all existing closure checks.
+    refs = [r["path"] for r in feature.get("context_refs", []) if r.get("kind") == "review-evidence"]
+    if len(refs) != 1 or evidence_errors(refs, "review", document_path=path, workspace_root=path.parent):
+        raise ValueError("one current local review-evidence file is required")
+    report = path.parent / refs[0]
+    lines = report.read_text(encoding="utf-8-sig").splitlines()
+    if not lines or lines[0] != "---" or "---" not in lines[1:]:
+        raise ValueError("review evidence requires a YAML verdict header")
+    end = lines.index("---", 1)
+    metadata = yaml.safe_load("\n".join(lines[1:end]))
+    if not isinstance(metadata, dict) or not any(line.strip() for line in lines[end + 1:]):
+        raise ValueError("review evidence has no verdict or findings")
+    if metadata.get("verdict") != "PASS" or metadata.get("independent") is not True:
+        raise ValueError("independent review PASS is required")
+    identities = [metadata.get(k) for k in ("implementer", "reviewer")]
+    if not all(isinstance(v, str) and v.strip() for v in identities) or len({v.strip().casefold() for v in identities}) != 2:
+        raise ValueError("reviewer and implementer must be distinct")
+    if any(metadata.get(k) != v for k, v in review_source(path, feature).items()):
+        raise ValueError("stale review evidence: check feature, round and current code")
+
+
+def handoff(args):
+    path, registry = args.feature.resolve(), args.registry.resolve()
+    if not path.is_relative_to(registry.parent) or path == registry:
+        raise ValueError("handoff requires an active workspace feature manifest")
+    with exclusive_writer(path):
+        original = digest(path)
+        feature = load_yaml(path)
+        previous, instruction = HANDOFFS[args.to]
+        state = feature["state"]
+        if (feature["phase"], state) != (args.expected_phase, args.expected_state):
+            raise ValueError("stale phase or state")
+        if feature["phase"] != previous or state not in {"completed", "in-progress"}:
+            raise ValueError("handoff requires the adjacent unblocked stage")
+        if previous == "code-ai-profiles" and state != "completed":
+            raise ValueError("profiles must be complete")
+        if feature.get("blocked_by") or feature.get("blocking_children"):
+            raise ValueError("unresolved blockers")
+        current = checked_registry(registry)
+        parents = [p for p in current["initiatives"] if not p.get("_retained")
+                   and any(f.get("_source_manifest_path") and
+                           Path(f["_source_manifest_path"]).resolve() == path for f in p["features"])]
+        if len(parents) != 1:
+            raise ValueError("expected exactly one active registered feature")
+        parent = parents[0]
+        source = Path(parent["_manifest_path"])
+        if args.expected_digest != task_digest(registry, source, path):
+            raise ValueError("stale handoff digest")
+        baseline = digest(registry), digest(source)
+        by_id = {f["id"]: f for f in parent["features"]}
+        if not all(dependency_is_satisfied(by_id[d]) for d in feature.get("depends_on", [])):
+            raise ValueError("unsatisfied dependency")
+        if previous in {"implementation", "review"}:
+            kind = previous + "-evidence"
+            refs = [r["path"] for r in feature.get("context_refs", []) if r.get("kind") == kind]
+            errors = evidence_errors(refs, kind, document_path=path, workspace_root=registry.parent)
+            if errors:
+                raise ValueError("; ".join(errors))
+        terminal = args.to == "ready-to-merge"
+        done = transition_feature(feature, state="completed")
+        candidate = transition_feature(
+            done, phase=args.to, state="ready" if terminal else "in-progress",
+            next_action={"skill": "hl-initiative-merge" if terminal else "hl-feature-orchestrator",
+                         "instruction": instruction},
+        )
+        checked_registry(registry, {path: candidate})
+        check_review_boundary(path, feature, candidate)
+        if digest(path) != original or task_digest(registry, source, path) != args.expected_digest:
+            raise ValueError("feature changed during handoff")
+        write_feature(path, candidate)
+        if load_yaml(path) != candidate or baseline != (digest(registry), digest(source)):
+            raise ValueError("handoff readback mismatch; inspect disk before retry")
+        receipt = task_summary(registry, candidate["id"])
+        if (receipt["phase"], receipt["state"]) != (args.to, candidate["state"]):
+            raise ValueError("registry changed during handoff; inspect disk before retry")
+        return {**receipt, "completed": previous, "workspace": "valid"}
+
+
+def register_single(args):
+    """Publish one normal Leaf and its compatibility container by updating the index last."""
+    registry = args.registry.resolve()
+    with exclusive_writer(registry):
+        original = digest(registry)
+        number = allocate_initiative_id(checked_registry(registry))
+        fid = number + "-F01"
+        if not all(s.strip() for s in (args.title, args.owner, args.scenario)):
+            raise ValueError("title, owner and scenario are required")
+        gate = dict(scores=args.scores, hard_gates=args.hard_gate, acceptance_scenario=args.scenario,
+                    verdict=scope_verdict(args.scores, args.hard_gate))
+        if args.risk_check:
+            gate["risk_check"] = args.risk_check
+        folder = registry.parent / "initiatives" / f"initiative-{number.lower()}-single"
+        if not folder.resolve().is_relative_to(registry.parent):
+            raise ValueError("initiative outside workspace")
+        child = folder / "features" / f"feat-{fid.lower()}-single" / "feature.yaml"
+        manifest = folder / "initiative.yaml"
+        feature = dict(id=fid, initiative_id=number, title=args.title, owner=args.owner,
+                       leaf=True, phase="scope-gate", state="ready", wave=1, depends_on=[],
+                       scope_gate=gate, context_refs=[],
+                       next_action=dict(skill="hl-feature-discuss", instruction="Resolve material decisions."))
+        parent = dict(id=number, title=args.title, state="in-progress", next_feature_number=2,
+                      acceptance_scenario=args.scenario, goal=args.title,
+                      initial_decomposition=dict(status="completed", feature_ids=[fid], scope_policy=DELIVERY_OUTCOME),
+                      features=[dict(id=fid, manifest=child.relative_to(folder).as_posix())])
+        raw = load_yaml(registry)
+        raw["next_initiative_number"] = int(number[1:]) + 1
+        raw.setdefault("initiatives", []).append(dict(id=number, manifest=manifest.relative_to(registry.parent).as_posix()))
+        checked_registry(registry, {registry: raw, manifest: parent, child: feature})
+        folder.mkdir(parents=True, exist_ok=False)
+        child.parent.mkdir(parents=True)
+        write_yaml(child, feature)
+        write_yaml(manifest, parent)
+        checked_registry(registry, {registry: raw})
+        if digest(registry) != original:
+            raise ValueError("registry changed; reconcile unpublished container before retry")
+        write_yaml(registry, raw)
+        return task_summary(registry, fid)
+
+
+def archive_record(args):
+    """Build a candidate external record only. Never authorize or switch the authority."""
+    parent_path = args.initiative_manifest.resolve()
+    parent = load_yaml(parent_path)
+    errors = integration_testing_errors({**parent, "_manifest_path": str(parent_path)})
+    if errors:
+        raise ValueError("; ".join(errors))
+    entry, = [f for f in parent["features"] if f["id"] == args.feature_id]
+    path = (parent_path.parent / entry["manifest"]).resolve()
+    root = path.parent
+    if not root.is_relative_to(parent_path.parent) or root == parent_path.parent:
+        raise ValueError("retained source must be inside the initiative")
+    feature = load_yaml(path)
+    if (feature["id"], feature["phase"], feature["state"]) != (args.feature_id, "merged", "completed"):
+        raise ValueError("retained feature is not finalized")
+    for item in root.rglob("*"):
+        if not item.resolve().is_relative_to(root):
+            raise ValueError("retained file outside source")
+    route = load_yaml(root / "history-route.yaml")
+    if (route.get("feature_id") != args.feature_id or route.get("status") != "retained-history"
+            or route.get("authority") != "non-authoritative" or not route.get("routes")):
+        raise ValueError("invalid retained route")
+    if not (root / "RETAINED_HISTORY.md").is_file():
+        raise ValueError("missing retained history marker")
+    for row in route["routes"]:
+        refs = [ref["path"] for ref in row["source_refs"]]
+        if evidence_errors(refs, "history source", document_path=path, workspace_root=root):
+            raise ValueError("invalid history source")
+    checksum = root / "history-checksums.sha256"
+    lines = checksum.read_text(encoding="utf-8").splitlines()
+    expected = [f"{digest(p)}  {p.relative_to(root).as_posix()}" for p in sorted(root.rglob("*"))
+                if p.is_file() and p.name != checksum.name]
+    if sorted(lines) != sorted(expected):
+        raise ValueError("incomplete or stale history checksums")
+    evidence = list(dict.fromkeys(parent["integration_testing"]["evidence"] + args.merge_evidence))
+    errors = evidence_errors(evidence, "merge evidence", document_path=parent_path, workspace_root=parent_path.parent)
+    record = dict(id=args.feature_id, title=feature.get("title"), depends_on=feature.get("depends_on", []),
+                  phase="merged", state="completed", canonical_docs=route["canonical_targets"],
+                  merge_evidence=evidence, retained_source=dict(path=root.relative_to(parent_path.parent).as_posix(),
+                  marker="RETAINED_HISTORY.md", route="history-route.yaml", checksum_manifest=checksum.name))
+    errors.extend(merged_routing_errors(record))
+    if errors:
+        raise ValueError("; ".join(errors))
+    return record
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate and report generic feature workspaces.")
     subparsers = parser.add_subparsers(dest="command", required=True)
+    review = subparsers.add_parser("review-source")
+    review.add_argument("--feature", type=Path, required=True)
+    record = subparsers.add_parser("archive-record")
+    record.add_argument("--initiative-manifest", type=Path, required=True)
+    record.add_argument("--feature-id", required=True)
+    record.add_argument("--merge-evidence", action="append", required=True)
+    summary = subparsers.add_parser("summary")
+    summary.add_argument("--registry", type=Path, required=True)
+    summary.add_argument("--feature-id", required=True)
+    hand = subparsers.add_parser("handoff")
+    hand.add_argument("--registry", type=Path, required=True)
+    hand.add_argument("--feature", type=Path, required=True)
+    hand.add_argument("--to", choices=HANDOFFS, required=True)
+    hand.add_argument("--expected-phase", required=True)
+    hand.add_argument("--expected-state", required=True)
+    hand.add_argument("--expected-digest", required=True)
+    single = subparsers.add_parser("register-single")
+    single.add_argument("--registry", type=Path, required=True)
+    for field in ("title", "owner", "scenario"):
+        single.add_argument("--" + field, required=True)
+    single.add_argument("--scores", nargs=8, type=int, required=True)
+    single.add_argument("--hard-gate", action="append", default=[])
+    single.add_argument("--risk-check")
     for command in ("validate", "report"):
         child = subparsers.add_parser(command)
         child.add_argument("--registry", type=Path, required=True)
@@ -1012,10 +1392,28 @@ def _dispatch(args: argparse.Namespace) -> int:
     registry = getattr(args, "registry", None)
     if registry and args.command in {
         "initiative-integration-handoff", "initiative-integration-result",
-        "finalize-decomposition", "transition",
+        "finalize-decomposition", "transition", "handoff", "register-single",
     } and retained_registry_for(registry) == registry.resolve():
         print("ERROR: the retained registry is read-only", file=sys.stderr)
         return 1
+
+    if args.command in {"summary", "handoff", "register-single", "archive-record", "review-source"}:
+        try:
+            if args.command == "review-source":
+                receipt = review_source(args.feature, load_yaml(args.feature))
+            elif args.command == "archive-record":
+                receipt = archive_record(args)
+            elif args.command == "summary":
+                receipt = task_summary(args.registry, args.feature_id)
+            elif args.command == "handoff":
+                receipt = handoff(args)
+            else:
+                receipt = register_single(args)
+            print(json.dumps(receipt, ensure_ascii=False))
+            return 0
+        except (ValueError, OSError, KeyError, TypeError, yaml.YAMLError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
 
     if args.command in {"initiative-integration-handoff", "initiative-integration-result"}:
         raw_registry = load_yaml(args.registry)

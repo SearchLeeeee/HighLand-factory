@@ -5,6 +5,8 @@ description: Handle one bounded bugfix or detail adjustment with local, repeatab
 
 # Quick Change
 
+Apply `skills/hl-workflow-governance/SKILL.md` (Implementation authority). During implementation the main session only coordinates, audits and dispatches. Assign all commands, edits, verification and delivery operations below to scoped workers. Never take over when a worker is unavailable.
+
 Use Quick for one bounded outcome that can be verified locally. That outcome may require edits
 across files or modules.
 

@@ -25,9 +25,9 @@ or fixture when the change affects those gates.
 | Initialize, diagnose or upgrade a work repo | `$hl-factory-init`, `$hl-factory-doctor` or `$hl-factory-upgrade` respectively. |
 | Evaluate a proposed capability | `$hl-feasibility-grill` confirms scope and hands off the first admissible Leaf after initial decomposition. |
 | Register, split, transition or close a Feature | `$hl-feature-workspace` owns the state machine, registry-backed transitions and workspace gate. |
-| Discuss one dependency-ready Leaf | `$hl-feature-discuss` owns confirmed conclusions and domain documents. After discussion approval and the document gate, it invokes `$hl-feature-profile-generate` in the same session. Honor a documents-only scope or explicit pause. |
-| Generate or resume profiles | `$hl-feature-profile-generate` owns the profiles, completion transition and post-write gate. The coordinating session hands off one implementation prompt. |
-| Implement a Leaf | In a new session, `$hl-feature-orchestrator` owns the plan, review and acceptance through `ready-to-merge / ready`. |
+| Discuss one dependency-ready Leaf | `$hl-feature-discuss` owns confirmed conclusions and domain documents. After resolving material choices within authorization and passing the document gate, it invokes `$hl-feature-profile-generate` in the same session. Honor a documents-only scope or explicit pause. |
+| Generate or resume profiles | `$hl-feature-profile-generate` owns the profiles, completion transition and post-write gate. Use a compact handoff only on a real session change. |
+| Implement a Leaf | In a restricted coordination context, `$hl-feature-orchestrator` owns the plan, review and acceptance through `ready-to-merge / ready`. |
 | Integrate the Initiative | `$hl-initiative-merge` owns cross-Feature testing, registration of PASS and handoff of the eligible merge scope. |
 | Promote staged knowledge to the Wiki | `$hl-wiki-merge` checks the applicable merge authority, updates canonical documents and affected MOCs, validates and closes each Feature in dependency order. |
 | Bounded bugfix or detail adjustment | `$hl-quick-change` fixes and verifies an eligible change when enabled. Its hard gates route wider work to Feature intake. |
@@ -42,7 +42,7 @@ or fixture when the change affects those gates.
 
 - Ask about unresolved decisions. Follow the [questioning and save policy](references/socratic-questioning.md)
   for interactive questions, structured choices and batch review. Reuse explicitly sourced,
-  applicable preferences within the Initiative. A new session, change of scope or merge uses its own authorization boundary.
+  applicable preferences within the Initiative. Carry explicit authorization across a session change only within the unchanged scope. A scope change or merge needs applicable authority.
 - Size verification to the actual criterion and risk. Identify sources with a revision plus
   the relevant diff and new files, or use a stronger identity when the acceptance contract
   requires it. Preserve failures and valid unaffected results. Independent reviewers and
@@ -56,18 +56,27 @@ or fixture when the change affects those gates.
 - Use the owning implementation document and its stable criterion ID for acceptance. Follow
   the [frontend design procedure](references/frontend-page-design.md) for page changes and the
   [Wiki memory procedure](references/wiki-memory.md) for project and role knowledge.
-- At [commit checkpoints](references/commit-boundaries.md), commit verified task changes
+- At [commit checkpoints](references/commit-boundaries.md), dispatch a delivery worker to commit verified task changes
   locally and report the revision. Local staging and commit require no separate user approval.
   Every push requires explicit push authorization.
 
-## Tiered delegation
+## Implementation authority
 
-The main session owns intent, scope, authority, lifecycle decisions, integration PASS,
-commit and push, and final acceptance. Use an available lower-cost tier for bounded
-inventory, reference searches, local checks or mechanical edits. Specify the paths, write
-scope, acceptance criteria and handoff. Parallel work needs disjoint files and contracts.
-If the tier is unavailable, use an allowed alternative or do the work in the main session.
-Inspect delegated findings and decisive evidence and rerun checks where a concrete risk warrants it.
+During implementation the main session only coordinates, audits and dispatches. This applies to Quick, independent Features, Initiatives, integration, rework, maintenance and delivery. Even a single-line fix requires a worker. User authorization sets the delivery scope; it never turns the coordinator into an implementer.
+
+- The coordinator selects owners, adjudicates contracts, approves scope, reviews decisive evidence and decides acceptance. Dispatch a worker with the outcome, allowed files, exclusions, dependencies, acceptance IDs and expected result. A bounded task needs just that assignment. Do not send ready-to-apply patches as assignments.
+- Only assigned workers perform discovery at scale, implementation, document or evidence edits, tests, browser checks, deployments, Git operations and lifecycle writes. All executable instructions below and in linked procedures address those workers. Independent reviewers and verifiers never sign off their own implementation. Return defects to the original owner or a replacement; reassess affected evidence before final acceptance.
+- Never grant the coordinator generic shell, patch, filesystem mutation, script execution or external write tools. It may request a narrow read-only excerpt, an evidence reference or an approved dispatch intent. Keep worker permissions scoped. Never pass shell text or arbitrary paths through an intent.
+- When a worker stalls, recover the same task, queue it, release completed workers or reassign the remaining scope. With one slot, schedule distinct roles sequentially. Without a qualified executor pause only dependent work, report the missing capability and preserve the resume point. No direct takeover. On unauthorized changes stop affected delivery, preserve user changes and arrange independent inspection. Unknown attribution is unverified.
+- Keep only decisions, constraints, assignments/dependencies, blockers, findings and evidence pointers in the main session. Filter output before delivery. Report a short delta, test result, remaining risk, reference and next action. Keep logs, screenshots and large diffs at authorized locations. Request targeted excerpts for disputed claims. Use completion signals, not routine polling. Hand off the same compact view after interruption or compaction.
+
+### Host enforcement
+
+The host must enforce tool isolation separately. Pin the trusted factory, project root and interpreter outside model control. For supported hosts expose only a fixed read-only adapter to `engine/coordinator.py` under isolated Python (`-I -B`), with `summary` or a validated task-specific `dispatch` intent. The adapter neither launches a worker nor authorizes a write. The host dispatches scoped workers independently. If isolation is unavailable, disclose policy-only operation; never claim technical enforcement from these instructions. Where technical isolation is required, use a separate restricted coordinator and execution environment or block that operation.
+
+### Delivery routes
+
+Use Quick for one locally provable adjustment within policy. For one independently deliverable outcome use a single Feature with a compatibility Initiative. Multiple independently accepted deliveries use an Initiative. Retain structural hard gates. Contract, privilege, migration or sensitive changes need explicit compatibility, rollback, authorization and focused checks. File counts and effort alone do not create separate deliveries.
 
 ## Workflow maintenance
 

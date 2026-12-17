@@ -3,11 +3,22 @@ from __future__ import annotations
 
 from contextlib import closing
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 import sqlite3
 
 from . import config, layout, util
+
+
+def sqlite_uri(path, mode):
+    """A racing Windows resolve() can retain the extended drive prefix.
+
+    SQLite rejects the escaped question mark as a non-local URI authority. Remove
+    only the extended local drive marker before URI quoting, never a UNC host.
+    """
+    if isinstance(path, PureWindowsPath) and re.fullmatch(r"\\\\\?\\[A-Za-z]:", path.drive):
+        path = PureWindowsPath(str(path)[4:])
+    return path.as_uri() + "?mode=" + mode
 
 
 def registry_path(args):
@@ -55,7 +66,7 @@ def live_binding(row):
     if not path.is_file():
         return False
     try:
-        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=20)) as db:
+        with closing(sqlite3.connect(sqlite_uri(path, "ro"), uri=True, timeout=20)) as db:
             return db.execute("SELECT 1 FROM flow WHERE name=? AND started=? AND sealed IS NULL",
                               (flow, started)).fetchone() is not None
     except sqlite3.Error as exc:
@@ -110,7 +121,7 @@ def lookup(args):
     path = index_path(args.work)
     if not path.is_file():
         return result
-    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=20)) as db:
+    with closing(sqlite3.connect(sqlite_uri(path, "ro"), uri=True, timeout=20)) as db:
         db.row_factory = sqlite3.Row
         # A rejected first registration can leave an empty index file.
         if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='binding'").fetchone():

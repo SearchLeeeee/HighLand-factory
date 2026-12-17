@@ -5,14 +5,13 @@ description: "Opt-in pack for local dev services: declares services in config, r
 
 # Dev Runtime (pack)
 
+Apply `skills/hl-workflow-governance/SKILL.md` (Implementation authority). During implementation the main session only coordinates, audits and dispatches. Assign all commands, edits, verification and delivery operations below to scoped workers. Never take over when a worker is unavailable.
+
 Run `factory resolve --work <WORK_ROOT> --json` for the configured paths. Start with `<wiki>/README.md`, read the current responsibility’s role-memory page if present, then use the resolved `workflow_profile`.
 
-## Questioning Style
+## Decision guidance
 
-All user-facing questions must use Socratic questioning. Before asking, read
-`<FACTORY_ROOT>/skills/hl-workflow-governance/references/socratic-questioning.md`
-(relative to the located factory checkout during bootstrap). Follow that shared policy for
-chat, choice panels and workbench questions; preserve existing explicit authorization gates.
+Use the shared decision policy in `skills/hl-workflow-governance/references/socratic-questioning.md`. Ask only about consequential unresolved choices.
 
 ## Pack status
 

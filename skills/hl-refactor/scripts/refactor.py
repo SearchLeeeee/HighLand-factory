@@ -32,6 +32,9 @@ from factorylib.layout import build_layout  # noqa: E402
 from factorylib.workspaces import is_process_path, process_workspace_names  # noqa: E402
 
 
+CLOSED_RUN_STATES = {"completed", "scan-completed", "blocked"}
+
+
 class RefactorError(ValueError):
     """A failed maintenance precondition, with an actionable CLI diagnostic."""
 
@@ -446,7 +449,7 @@ def operate(args: Any, layout: Any, config: dict[str, Any], path: Path, run: dic
     command = args.command
     if command == "show":
         return run
-    if run["status"] in {"completed", "scan-completed", "blocked"}:
+    if run["status"] in CLOSED_RUN_STATES:
         raise RefactorError("This run is closed or never passed startup; start a new manual run")
     if command == "pause":
         try:
@@ -689,7 +692,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(output, ensure_ascii=False, indent=2))
         return 1 if args.command == "verify-wiki" and output["verdict"] != "pass" else 0
     except (RefactorError, config_mod.ConfigError, OSError, ValueError) as exc:
-        if path is not None and run is not None:
+        if path is not None and run is not None and run.get("status") not in CLOSED_RUN_STATES:
             event(path, run, "command-failed", {"command": args.command, "error": str(exc)})
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

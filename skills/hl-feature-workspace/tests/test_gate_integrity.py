@@ -393,3 +393,225 @@ def test_rendering_handoff_does_not_invent_predecessor_evidence(fw):
     content = fw.render_integration_handoff({"id": "I007", "features": [], "context_refs": None})
     assert "acceptance.md" not in content
     assert "All active Leaf Features are ready." not in content
+
+
+def test_register_single_and_summary(fw, workspace, capsys):
+    registry, _ = workspace
+    command = ["register-single", "--registry", str(registry), "--title", "Example",
+               "--scenario", "Read a note", "--owner", "core", "--scores", *(["2"] * 8)]
+    original = registry.read_bytes()
+    assert fw.main(command) == 1
+    assert fw.main(command + ["--risk-check", "Read twice", "--hard-gate", "split"]) == 1
+    assert registry.read_bytes() == original
+    assert fw.main(command + ["--risk-check", "Read twice"]) == 0
+    receipt = fw.task_summary(registry, "I001-F01")
+    assert receipt["phase"] == "scope-gate"
+    assert receipt["acceptance"] is None
+    assert fw.main(["summary", "--registry", str(registry), "--feature-id", "I001-F01"]) == 0
+    assert fw.validate_registry(fw.load_registry(registry)) == []
+
+
+def handoff_command(fw, workspace):
+    registry, path = workspace
+    return ["handoff", "--registry", str(registry), "--feature", str(path),
+            "--expected-digest", fw.task_digest(registry, path.parents[1] / "initiative.yaml", path),
+            "--to", "ready-to-merge", "--expected-phase", "acceptance", "--expected-state", "completed"]
+
+
+def test_handoff_optimistic_guard_and_replay(fw, workspace):
+    registry, path = workspace
+    command = handoff_command(fw, workspace)
+    original = path.read_bytes()
+    with fw.exclusive_writer(path):
+        assert fw.main(command) == 1
+        assert transition(fw, workspace) == 1
+    assert fw.main(command + ["--expected-digest", "old"]) == 1
+    assert path.read_bytes() == original
+    assert fw.main(command) == 0
+    assert fw.main(command) == 1
+    receipt = fw.task_summary(registry, "I007-F01")
+    assert receipt["state"] == "ready"
+    assert receipt["acceptance"] is True
+    assert set(receipt["coverage"].values()) == {"aligned"}
+
+
+def test_handoff_missing_evidence_and_interrupted_replace(fw, workspace):
+    _, path = workspace
+    original = path.read_bytes()
+    with patch.object(fw.os, "replace", side_effect=OSError("interrupted")):
+        assert fw.main(handoff_command(fw, workspace)) == 1
+    assert path.read_bytes() == original
+    (path.parent / "acceptance.md").unlink()
+    assert fw.main(handoff_command(fw, workspace)) == 1
+    assert path.read_bytes() == original
+
+
+def test_handoff_requires_prior_evidence(fw, workspace):
+    registry, path = workspace
+    feature = fw.load_yaml(path)
+    feature.update(phase="implementation", state="in-progress", next_action={"skill": "hl-feature-orchestrator"})
+    fw.write_yaml(path, feature)
+    command = ["handoff", "--registry", str(registry), "--feature", str(path),
+               "--to", "review", "--expected-phase", "implementation", "--expected-state", "in-progress"]
+    command.extend(["--expected-digest", fw.task_summary(registry, feature["id"])["digest"]])
+    assert fw.main(command) == 1
+    feature["context_refs"] = [{"kind": "implementation-evidence", "path": "source.md", "required": True}]
+    fw.write_yaml(path, feature)
+    assert fw.main(command) == 1
+    command[-1] = fw.task_summary(registry, feature["id"])["digest"]
+    assert fw.main(command) == 0
+    assert fw.load_yaml(path)["phase"] == "review"
+
+
+@pytest.mark.parametrize("change", ["registry", "initiative", "feature", "blocked", "failed"])
+def test_no_stale_or_blocked_handoff(fw, workspace, change):
+    registry, path = workspace
+    command = handoff_command(fw, workspace)
+    if change in {"blocked", "failed"}:
+        feature = fw.load_yaml(path)
+        if change == "failed":
+            feature["acceptance"]["passed"] = False
+        else:
+            feature.update(state="blocked", next_action={"skill": "hl-feature-orchestrator"})
+        fw.write_yaml(path, feature)
+        command = handoff_command(fw, workspace)
+        if change == "blocked":
+            command[-1] = "blocked"
+    else:
+        target = {"feature": path, "registry": registry, "initiative": path.parents[1] / "initiative.yaml"}[change]
+        target.write_bytes(target.read_bytes() + b"\n")
+    original = path.read_bytes()
+    assert fw.main(command) == 1
+    assert path.read_bytes() == original
+
+
+def test_retained_sibling_registry_protects_manifests_and_context(fw, workspace, monkeypatch):
+    registry, path = workspace
+    archive = registry.with_name("registry.legacy.yaml")
+    archive.write_bytes(registry.read_bytes())
+    monkeypatch.setattr(fw, "retained_registry_for", lambda _: archive)
+    with pytest.raises(ValueError, match="read-only"):
+        fw.apply_transition(path, state="completed")
+    assert fw.validate_context_refs({"context_refs": [{"path": "initiative/feature/source.md"}]},
+                                    document_path=registry, workspace_root=registry.parent,
+                                    retained_roots=fw.retained_initiative_roots(archive))
+
+
+def test_archive_record_is_read_only_and_rejects_stale_history(fw, workspace, capsys):
+    registry, path = workspace
+    parent = path.parents[1] / "initiative.yaml"
+    fw.write_yaml(parent, {**fw.load_yaml(parent), "integration_testing": {
+        "handoff": "feature/validation.md", "evidence": ["feature/acceptance.md"], "passed": True}})
+    fw.write_yaml(path, {**fw.load_yaml(path), "phase": "merged", "state": "completed"})
+    root = path.parent
+    (root / "RETAINED_HISTORY.md").write_text("History", encoding="utf-8")
+    fw.write_yaml(root / "history-route.yaml", {
+        "feature_id": "I007-F01", "status": "retained-history", "authority": "non-authoritative",
+        "routes": [{"source_refs": [{"path": "source.md"}]}], "canonical_targets": ["canonical.md"]})
+    checks = [f"{fw.digest(p)}  {p.name}" for p in root.iterdir()]
+    (root / "history-checksums.sha256").write_text("\n".join(checks), encoding="utf-8")
+    original = parent.read_bytes()
+    command = ["archive-record", "--initiative-manifest", str(parent), "--feature-id", "I007-F01",
+               "--merge-evidence", "feature/validation.md"]
+    assert fw.main(command) == 0
+    assert "retained_source" in capsys.readouterr().out
+    (root / "source.md").write_text("changed", encoding="utf-8")
+    assert fw.main(command) == 1
+    assert parent.read_bytes() == original
+
+
+@pytest.fixture
+def review_case(fw, workspace, tmp_path):
+    root = tmp_path / "wiki" / "feature-workspace"
+    root.parent.mkdir()
+    workspace[0].parent.rename(root)
+    registry = root / "registry.yaml"
+    path = root / "initiative" / "feature" / "feature.yaml"
+    config = tmp_path / ".factory" / "factory.yaml"
+    config.parent.mkdir()
+    fw.write_yaml(config, {"repo": {"mode": "mono", "code_path": "code"}})
+    code = tmp_path / "code"
+    code.mkdir()
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    source = code / "demo.py"
+    source.write_text("version=1", encoding="utf-8")
+    item = fw.load_yaml(path)
+    item.update(phase="review", state="in-progress", next_action={"skill": "hl-feature-orchestrator"},
+                context_refs=[{"path": "review.md", "kind": "review-evidence"}])
+    fw.write_yaml(path, item)
+    current = fw.apply_transition(path, state="in-progress", registry_path=registry, next_action=item["next_action"])
+    report = path.parent / "review.md"
+    metadata = dict(**fw.review_source(path, current), verdict="PASS", independent=True, reviewer="r", implementer="i")
+
+    def write_report(**changes):
+        report.write_text("---\n" + yaml.safe_dump({**metadata, **changes}) + "---\nVerified regression.\n", encoding="utf-8")
+
+    def advance():
+        return fw.main(["handoff", "--registry", str(registry), "--feature", str(path), "--to", "acceptance",
+                        "--expected-phase", "review", "--expected-state", "in-progress",
+                        "--expected-digest", fw.task_summary(registry, "I007-F01")["digest"]])
+
+    return registry, path, source, write_report, advance
+
+
+@pytest.mark.parametrize("values", [
+    {"verdict": "FAIL"}, {"verdict": None}, {"reviewer": "I"}, {"independent": False},
+    {"feature_id": "I007-F02"}, {"review_round": "earlier"}, {"source_digest": "old"},
+])
+def test_failed_or_unrelated_review_never_advances(fw, review_case, values):
+    registry, path, _, write_report, advance = review_case
+    write_report(**values)
+    original = path.read_bytes()
+    assert advance() == 1
+    with pytest.raises(ValueError):
+        fw.apply_transition(path, state="completed", registry_path=registry)
+    assert path.read_bytes() == original
+
+
+def test_review_round_restart_and_source_drift(fw, review_case):
+    registry, path, source, write_report, advance = review_case
+    report = path.parent / "review.md"
+    report.write_text("FAIL", encoding="utf-8")
+    assert advance() == 1
+    write_report()
+    current = fw.apply_transition(path, state="in-progress", registry_path=registry,
+                                  next_action={"skill": "hl-feature-orchestrator"})
+    assert advance() == 1
+    write_report(**fw.review_source(path, current))
+    source.write_text("version=2", encoding="utf-8")
+    assert advance() == 1
+    write_report(**fw.review_source(path, current))
+    assert advance() == 0
+    source.write_text("version=3", encoding="utf-8")
+    with pytest.raises(ValueError, match="stale review"):
+        fw.apply_transition(path, state="completed", registry_path=registry)
+
+
+@pytest.mark.parametrize("mode", ["mono", "split"])
+def test_review_uses_managed_worktree_only(fw, review_case, tmp_path, mode):
+    _, path, source, write_report, advance = review_case
+    owner = tmp_path
+    if mode == "split":
+        owner = source.parent
+        subprocess.run(["git", "init", "-q", str(owner)], check=True)
+        fw.write_yaml(tmp_path / ".factory/factory.yaml", {"repo": {"mode": "split", "code_external": "code"}})
+    fw._git(owner, "add", str(source))
+    fw._git(owner, "-c", "user.name=Fixture", "-c", "user.email=test@example.test", "commit", "-qm", "baseline")
+    feature = fw.load_yaml(path)
+    tree = tmp_path / ".factory/worktrees/i007-f01"
+    tree.mkdir(parents=True)
+    with pytest.raises(ValueError, match="unregistered"):
+        fw.review_source(path, feature)
+    fw._git(owner, "worktree", "add", "-q", "-b", "feature/i007-f01", str(tree))
+    modified = tree / source.relative_to(owner)
+    modified.write_text("version=2", encoding="utf-8")
+    record = fw.review_source(path, feature)
+    write_report(**record)
+    source.write_text("unrelated change", encoding="utf-8")
+    assert record == fw.review_source(path, feature)
+    modified.write_text("version=3", encoding="utf-8")
+    assert record != fw.review_source(path, feature)
+    assert advance() == 1
+    fw._git(tree, "checkout", "-qb", "wrong")
+    with pytest.raises(ValueError, match="wrong feature"):
+        fw.review_source(path, feature)

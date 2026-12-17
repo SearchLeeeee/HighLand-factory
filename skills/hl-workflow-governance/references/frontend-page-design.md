@@ -2,9 +2,11 @@
 
 Use this during discussion when a change adds a page or changes what a user sees or can do on an existing page. Internal frontend refactoring with the same rendered result and interactions follows the ordinary workflow.
 
-For a bounded Quick adjustment, an applicable approved design or precise written behavior can already settle the design. Implement and verify against it. Open a design discussion only for a material choice that remains unresolved.
+For any bounded adjustment, an applicable approved design or precise written behavior can already settle the design. Implement and verify against it. Open a design discussion only for a material choice that remains unresolved.
 
 ## Agree on the design
+
+For new pages or significant layout and interaction changes with open design questions, or when mockups are requested, follow these steps. Otherwise use existing precise criteria and verify the running page.
 
 1. Identify the affected page, user task and relevant states. Start with the Penpot reference in the project or handoff, or inspect the file connected to Penpot MCP to find the matching pages and boards. If disconnected, connected to the wrong file or unsure of the match, offer to use the intended file or export, reconnect, or skip the mockup. Report what is accessible without inferring that the project is missing.
 2. If the corresponding project is missing, offer to create it and connect its design file, or to skip the mockup and continue with the usual discussion. If only the board is missing, offer to draft it in the existing project or skip it. Create the missing resource when the user chooses creation. If the connector cannot create a project, prompt the user to create it in Penpot and connect the file.

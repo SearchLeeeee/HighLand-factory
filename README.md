@@ -1,5 +1,12 @@
 # HighLand-factory
 
+## 实现编排边界
+
+实现阶段主会话只负责编排、审核和调度。Quick、单功能、联调、返工、重构和交付均适用。明确授权实施时，按任务派发执行代理。调研、文件写入、命令、测试、浏览器、Git、状态和归档操作只交给相应执行者。主会话不得代写补丁或接管修复。缺少执行者时排队或重派，无法安排时保留断点，暂停受影响部分。独立评审和分离验收不得由实现者兼任。
+
+主会话只保留目标与决策、关键契约、任务依赖、进度与阻塞、评审发现和验收证据位置。只对具体疑点定向只读抽查。执行者在回传前过滤日志和大段原文，只交付结论、风险、证据位置与下一步。以项目绑定工厂的 `skills/hl-workflow-governance/SKILL.md` 为准。仅有提示词约束时不得声称已完成权限隔离。
+
+
 HighLand-factory 把需求讨论、实现、独立评审、验收和长期 Wiki 更新串成一套可执行的研发流程。工厂仓库提供引擎、技能和模板。项目事实、代码、验收证据和 Git 历史保存在各自的工作仓库。
 
 ## 快速开始
@@ -38,13 +45,13 @@ git clone https://github.com/SearchLeeeee/HighLand-factory.git
 
 | 阶段 | 从哪里进入 | 何时进入下一步 |
 | --- | --- | --- |
-| 可行性与拆解 | `$hl-feasibility-grill` | 确认可行范围，逐个候选执行 Scope Gate，登记依赖并封存清单。交接包含依赖图和首个可讨论的 Leaf。 |
-| 讨论与实施规格 | `$hl-feature-discuss I001-F01` | 复用同一 Initiative 已明确且适用的讨论方式。你确认讨论完成后，同一会话写领域文档并自动生成 Code AI profiles，通过门禁后交付一份实现启动提示。 |
-| 实现、评审与验收 | 新会话运行 `$hl-feature-orchestrator I001-F01` | 主 agent 审批 owner 计划、组织独立评审，并按项目配置安排独立验收。证据齐备后，Leaf 进入 `ready-to-merge / ready`。 |
+| 可行性与拆解 | `$hl-feasibility-grill` | 确认可行范围，逐个候选执行 Scope Gate，登记依赖并封存清单。按需展示依赖并指出首个可讨论的 Leaf。 |
+| 讨论与实施规格 | `$hl-feature-discuss I001-F01` | 复用已有决定，只确认真实取舍。执行者按授权记录规格和角色差异，门禁通过后按需交接。 |
+| 实现、评审与验收 | 编排会话运行 `$hl-feature-orchestrator I001-F01` | 主 agent 审批 owner 计划、组织独立评审，并按项目配置安排独立验收。证据齐备后，Leaf 进入 `ready-to-merge / ready`。 |
 | 跨 Feature 集成 | `$hl-initiative-merge I001` | 所有活动 Leaf 就绪后，在新的集成证据目录验证跨 Feature 场景，登记 PASS 并检查 Initiative 的合并资格。 |
 | 长期 Wiki 合并 | `$hl-wiki-merge` | 按项目要求取得合并授权，依赖在前，逐个 Leaf 更新权威文档和导航。全量 Wiki 校验通过后，保留原始资料、登记 `merged / completed` 并切换权威。 |
 
-涉及页面外观或交互时，在讨论阶段确认设计稿或记录跳过出稿的决定。若采用临时设计稿，合并方在写长期 Wiki 前先将已验收的改动合回主稿并核对。[前端设计讨论与交接](skills/hl-workflow-governance/references/frontend-page-design.md)
+重大页面或交互变化需要设计决策时，在讨论阶段确认设计稿或记录跳过出稿的决定。若采用临时设计稿，合并方在写长期 Wiki 前先将已验收的改动合回主稿并核对。[前端设计讨论与交接](skills/hl-workflow-governance/references/frontend-page-design.md)
 
 **本地提交无需另行授权。** 在交接或交付节点，主 agent 完成适用的评审和验证后，直接提交本次任务范围内的改动，报告 commit ID。**推送到远端前必须取得你的明确授权。** [提交节点与提交信息](skills/hl-workflow-governance/references/commit-boundaries.md)
 

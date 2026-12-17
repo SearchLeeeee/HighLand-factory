@@ -136,7 +136,7 @@ the common WORK_ROOT, any explicit `--records` location, and the dispatch or han
 event number. Tell the receiver to continue recording with `factory debug flow` using
 its own role label. Scope propagation to the selected workflow; the audit is read-only.
 
-At final completion or cancellation of the enrolled workflow, the coordinating agent
+At final completion or cancellation of the enrolled workflow, the designated delivery worker
 finishes its outstanding evidence and runs `factory debug flow seal` for that ID. Use
 `--incomplete` if the workflow truly ended with unfinished steps. A phase end, pause
 or same-workflow handoff is not final closure. Drop the recording coordinates at the

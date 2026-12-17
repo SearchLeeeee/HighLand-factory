@@ -5,8 +5,10 @@ description: "Opt-in pack for git policy: repo-mode aware granular commits, one 
 
 # Commit (pack)
 
+Apply `skills/hl-workflow-governance/SKILL.md` (Implementation authority). During implementation the main session only coordinates, audits and dispatches. Assign all commands, edits, verification and delivery operations below to scoped workers. Never take over when a worker is unavailable.
+
 Use this pack for local staging and commits when `packs.enabled` includes `commit`.
-The coordinator commits verified, in-scope changes at the [workflow checkpoints](../../skills/hl-workflow-governance/references/commit-boundaries.md) without asking for
+The assigned delivery worker commits verified, in-scope changes at the [workflow checkpoints](../../skills/hl-workflow-governance/references/commit-boundaries.md) without asking for
 separate authorization. Honor an explicit request to defer a commit. Push requires explicit
 authorization covering the remote and branch.
 

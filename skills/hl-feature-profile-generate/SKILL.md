@@ -1,9 +1,11 @@
 ---
 name: hl-feature-profile-generate
-description: Use when a Leaf Feature has confirmed conclusions and completed domain implementation documents and needs executable Code AI subagent profiles. Runs automatically after document completion in `$hl-feature-discuss` without another user confirmation, or directly to resume generation. Composes generic constraints by relative-path reference and emits an index plus reading, implementation, review and verification profiles.
+description: Prepare minimal task routing using shared project roles and the authoritative Leaf specification.
 ---
 
 # Feature Profile Generate
+
+Apply `skills/hl-workflow-governance/SKILL.md` (Implementation authority). During implementation the main session only coordinates, audits and dispatches. Assign all commands, edits, verification and delivery operations below to scoped workers. Never take over when a worker is unavailable.
 
 ## Step 0 — Load factory context
 
@@ -18,9 +20,7 @@ in that checkout. Require a passing doctor including the workspace validator. Re
 
 ## Purpose
 
-Turn confirmed feature requirements into a set of Code AI profiles that can be handed straight to subagents.
-
-Core principle: **compose by reference, never copy**. Generic constraints — startup order, safety boundaries, doc sync, review gate, maintenance records, README sync, commit granularity, handoff structure — live in `<code_ai>/`. Generated feature profiles reference those documents by relative path and contain only feature-specific business logic, implementation boundaries, test requirements and links to acceptance criteria. Copying a generic block into a feature profile is forbidden because it creates drift.
+Compose by reference. Use project owner profiles and a single task-specific routing index.
 
 ## Inputs
 
@@ -46,89 +46,23 @@ Supported `pending` and `in-progress` statuses are valid while implementation ev
 
 ## Output Structure
 
-```text
-<feature-root>/code-ai/
-  README.md                                  # index: profiles, responsibilities, required reading, execution order, handoff expectations
-  reading-agent-profile.md                   # optional: only when the touched modules have no prior survey
-  <domain>-implementation-agent-profile.md   # one per implementation domain
-  review-agent-profile.md
-  verification-agent-profile.md
-```
-
-The generated `README.md` also states that the orchestrator creates one canonical
-`implementation-plan.md` in this directory after surveying the actual code and before any
-implementation edit. Do not create an empty or speculative plan during profile generation. The
-orchestrator dispatches the completed plan to implementation, review and verification roles.
+Use `code-ai/README.md` as the executable assignment index. Keep existing valid role files and references. Do not issue a new role file unless the project contract needs it or the role has substantial unique instructions. For a required compatibility file, generate a thin link to the same source.
 
 ## Generation Flow
 
-When resuming profile generation in a fresh session, use the resolved Leaf ID for
-the read-only recording lookup in `hl-feature-progress/SKILL.md`. When called from
-the current discussion, reuse its recording decision and coordinates.
-
-1. Read the workbench and every domain implementation document of the feature.
-2. Re-validate the `consistency_matrix`; an incomplete matrix blocks generation.
-3. Read the generic library to fix the reference set: `<code_ai>/README.md`, `<project_facts>`, `<code_ai>/subagent-flow.md`, `<code_ai>/review-agent.md`, the relevant `<owner>-agent.md` profile for each domain, and the relevant files under `<code_ai>/_blocks/`. `<code_ai>/_blocks/coding-discipline.md` is always part of that set for implementation and review profiles: it owns the implementation order and the code-quality discipline, and a profile that restates those rules instead of referencing them is a defect.
-4. Decide which owners the feature touches, using the profile owners table — never a remembered list of owners. One implementation profile per touched owner/domain.
-5. Write each profile with the template below. Write every in-repo reference as a path relative to the work repo root, including the path resolved for `<project_facts>`. Never use an absolute path or a machine token.
-6. Write the `code-ai/README.md` index in `project.language.docs`: profile responsibilities, required reading, execution order, handoff expectations and the implementation-plan gate, following the fixed order in `<code_ai>/subagent-flow.md`. State where the orchestrator creates the plan and that no implementation starts before it is ready; do not link a not-yet-created plan file.
-7. Self-check against the quality gate below; fix before delivering.
+Identify required owners, allowed paths, exclusions, dependency order, evidence references and acceptance IDs. Reuse the shared project policy, coding discipline, review and verification rules. Add a separate reading assignment only for a concrete unresolved question. No duplicate implementation plan for a simple assignment.
 
 ## Profile Template
 
-Every profile uses this skeleton and stays thin — generic content is always a reference:
-
-```markdown
-# <Feature> <Role> Agent
-
-## Identity and responsibility
-[One sentence: what this agent does in this feature, and what it does not do.]
-
-## Required reading (in order)
-1. <resolved Wiki home>
-2. <current responsibility’s role-memory page, when present>
-3. <current authority pages for the touched topic, reached from the Wiki home>
-4. <project_facts>
-5. <code_ai>/<owner>-agent.md
-6. <code_ai>/subagent-flow.md
-7. <feature-root>/discussion/workbench.md
-8. <feature-root>/<domain>/<doc>.md
-[Add or remove by role; do not list unrelated documents.]
-
-## Feature business boundary
-- Target behaviour / explicit non-goals
-- Behavior change summary: added, preserved, removed or degraded behavior; individual confirmation for high-impact loss
-- Relevant authority documents checked for material behavior, contract or compatibility changes
-- Allowed paths / forbidden paths, down to directories or files
-- Documents that must be updated first
-
-## Tests and acceptance
-- Required test cases, including negative and guardrail cases
-- Reference each applicable acceptance criterion by stable ID and relative link to its owning implementation document. Add role-specific checks and evidence steps that follow the criterion without duplicating its pass/fail wording.
-- Visual/interaction impact and evidence requirements; if not applicable, the recorded reason
-- For page changes, point the frontend implementation, review and verification profiles to the design reference and covered states in the owning criterion. Use the written checks where no mockup was agreed.
-- Verification commands taken from the profile commands table — never invented
-- Reference the existing plan/handoff's prepared entry points, conditions and remaining checks; do not copy local configuration or create a second environment inventory.
-
-## Handoff
-- Reading and verification agents use the fixed handoff structure in <code_ai>/subagent-flow.md
-- Implementation agents use <code_ai>/_blocks/handoff-output.md, including the review-gate summary
-- Keep material observations in the role handoff and check README impact per <code_ai>/_blocks/agent-notes-rule.md and <code_ai>/_blocks/readme-sync-rule.md.
-- Carry critical sourced constraints, evidence scope/identity/continuation entry and required unverified work through those existing handoffs. A source replacement updates the affected plan and acceptance mapping; rebuilding a scenario does not by itself prove original-chain continuation.
-
-## Plan Gate
-- The orchestrator supplies the current canonical Feature implementation plan and assigns a plan item before implementation, review or verification.
-- Implementation agents change only the files and behaviour assigned by that plan item; they stop if the plan is missing or no longer matches the task.
-- Review and verification agents use the same current plan to check implementation scope, integration points and acceptance evidence.
-```
+For each needed role, reference its shared authority and record only its scope, relevant source, constraints, expected outcome, verification and handoff. Keep references relative to the file.
 
 ## Role Differences
 
-**Reading agent profile** — reports observations from its assigned module paths and focus points in the fixed reading handoff and leaves source files untouched. Generate only when a source investigation is needed and no applicable survey covers it.
+Discovery is read-only. Implementation workers own changes and self-tests. Independent reviewers use the following checks once per applicable review.
 
-**Implementation agent profile** — one per domain. It references the matching owner profile for boundaries and review focus, and writes only the feature's business logic, file-level allowed and forbidden scope, TDD order, mandatory test list and references to acceptance criteria. It requires the current approved plan and limits work to its assigned plan item. The TDD order is stated in the feature's own terms but derives from `<code_ai>/_blocks/coding-discipline.md`; the profile references that block rather than restating its rules. Definition of done references `<code_ai>/_blocks/common-definition-of-done.md` plus feature-specific additions.
+For registered Leaves, route the reviewer to the [independent review receipt](../hl-feature-workspace/SKILL.md#independent-review-receipt) before inspection. Preserve the project review report body and its current YAML receipt together.
 
-**Review agent profile** — must state this seven-step procedure:
+Review checklist:
 
 1. Read the feature profile, domain documents and relevant authority documents — including the behavior-change summary, any resolved authority conflict, and acceptance criteria.
 2. Read the generic constraints: `<code_ai>/review-agent.md` and the affected owner profile's review focus.
@@ -144,15 +78,7 @@ The output follows the format in `<code_ai>/review-agent.md`, including the doc-
 
 ## Quality Gate
 
-All seven must hold before delivery:
-
-- [ ] Every reference path in every profile resolves to a file that exists.
-- [ ] No block or generic profile content was pasted into a feature profile.
-- [ ] Generic constraints and feature content are cleanly separated: each constraint is either feature-specific or a relative-path reference.
-- [ ] Each profile is directly executable: identity, required reading, boundary, tests, acceptance and handoff are all present; no empty section, no placeholder.
-- [ ] Handoff observations, README sync, test and verification, and commit granularity requirements are all present via reference.
-- [ ] Implementation and review profiles reference `<code_ai>/_blocks/coding-discipline.md` instead of restating its rules.
-- [ ] `code-ai/README.md` lists every profile, the execution order, handoff expectations and the plan gate; profiles require the orchestrator-supplied plan without linking to a file that does not exist yet.
+Check links and owner boundaries. Each task must be executable using its shared profile and deltas. Link `<code_ai>/_blocks/coding-discipline.md` for implementation and review. Confirm independent staffing, acceptance coverage and the authoritative review gate. Apply `project.language.docs` to generated content.
 
 ## Orchestration Boundary
 
@@ -160,18 +86,15 @@ Profiles describe owner scope only. The implementation plan, preflight, goal and
 
 ## Relationship to Other Skills
 
-`$hl-feature-discuss` owns the discussion phase and the domain implementation documents. When documents are complete and the workspace gate passes, it invokes this skill automatically in the same session. The discussion-completion confirmation already covers profile generation; do not request document approval, another phase confirmation or a separate user invocation. A direct invocation may resume generation from existing valid inputs. Honor an explicit documents-only scope or pause instruction. Do not maintain two sets of profile-generation rules across skills.
+`$hl-feature-discuss` owns the discussion phase and the domain implementation documents. When documents are complete and the workspace gate passes, it invokes this skill automatically in the same session. Existing authorization covering delivery includes role routing; do not request document approval, another phase confirmation or a separate user invocation. A direct invocation may resume generation from existing valid inputs. Honor an explicit documents-only scope or pause instruction. Do not maintain two sets of profile-generation rules across skills.
 
 ## Session Boundary
 
-Discussion and code implementation run in separate sessions.
+Transfer only when scope or context requires it.
 
 - When the profiles pass the quality gate, this skill records `code-ai-profiles / completed`
   through `$hl-feature-workspace` with `--next-skill hl-feature-orchestrator` and an instruction
   naming the Feature root and objective. Run `factory gate workspace --work <WORK_ROOT>` after
   the transition. If resuming a recorded completion, validate the current package and workspace
   gate before reusing that state.
-- In a nested call, return the validated result to the discussion coordinator, which owns the
-  commit checkpoint and prompt. On direct invocation, use steps 2 onward in
-  `$hl-feature-discuss` `## Handoff Prompt` to complete the same handoff once.
-- Do not start implementation, dispatch an implementation subagent, run review or run acceptance here, even when the profiles are complete and the code change looks small.
+- Return the validated result to the coordinator for the applicable commit and handoff under `$hl-feature-discuss`, `## Handoff Prompt`. Implementation, review and acceptance belong to separately assigned workers.

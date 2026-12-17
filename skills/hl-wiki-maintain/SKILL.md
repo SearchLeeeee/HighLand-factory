@@ -5,6 +5,8 @@ description: Use when explicitly asked to organize the whole current Wiki, revie
 
 # Manual Wiki maintenance
 
+Apply `skills/hl-workflow-governance/SKILL.md` (Implementation authority). During implementation the main session only coordinates, audits and dispatches. Assign all commands, edits, verification and delivery operations below to scoped workers. Never take over when a worker is unavailable.
+
 For user-facing questions apply the shared Socratic questioning guidance in `<FACTORY_ROOT>/skills/hl-workflow-governance/references/socratic-questioning.md`.
 
 1. Resolve the work repo with `factory resolve --work <WORK_ROOT> --json`. Read the Wiki home, current role memory when present and the generated profile. Follow `<FACTORY_ROOT>/skills/hl-workflow-governance/references/wiki-memory.md` for evidence, navigation, scheduling and bookmarks. Coordinate with any Wiki merge before starting.

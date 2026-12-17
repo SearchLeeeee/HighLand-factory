@@ -1,9 +1,11 @@
 ---
 name: hl-feature-orchestrator
-description: Use when one registered Leaf Feature has completed Code AI profiles and must be implemented through scoped owner subagents with plan approval, a fixed review gate, separate verification and governed lifecycle transitions. Runs in a new session started from the copyable startup prompt that `$hl-feature-discuss` emits at the discussion/implementation boundary. Explicit invocation with a feature workspace path or feature ID.
+description: Coordinate an authorized registered Leaf through worker implementation, independent review, separate verification and acceptance. The coordinator never implements.
 ---
 
 # Feature Orchestrator
+
+Apply `skills/hl-workflow-governance/SKILL.md` (Implementation authority). During implementation the main session only coordinates, audits and dispatches. Assign all commands, edits, verification and delivery operations below to scoped workers. Never take over when a worker is unavailable.
 
 ## Step 0 — Load factory context
 
@@ -21,15 +23,7 @@ in that checkout. Require a passing doctor including the workspace validator. Re
 
 ## Scope
 
-Use this skill only when the user explicitly invokes `$hl-feature-orchestrator` and names a registered Leaf Feature — a feature ID, or the `code-ai/` profile directory of that feature.
-
-If the invocation carries no resolvable feature, ask for it before dispatching any implementation subagent. Never infer a default feature or a default profile folder from another project, the current directory, or memory.
-
-After resolving the registered Leaf in a fresh session, use the target-specific read-only
-recording lookup in `hl-feature-progress/SKILL.md`. Continue the matched enrollment even
-when the invocation supplied only the Feature identity.
-
-This skill normally runs in a new session that starts from the copyable prompt produced by `$hl-feature-discuss` at the `code-ai-profiles / completed` boundary. Treat that prompt as sufficient context: it names the feature root, the must-read documents, the confirmed conclusions and the parallel development choice. If you were invoked without it, read those documents from disk before dispatching. Never reopen product discussion here; a documented blocker goes back to the discussion owner.
+Resolve a unique registered Leaf from the explicit task or authorized handoff. Ask only if ambiguous. A worker checks binding and applicable recording continuity. Continue in the same session only if context is compact and coordination boundaries apply; otherwise transfer a compact decision summary to a restricted coordinator.
 
 The Feature's Code AI profiles live under its feature root:
 
@@ -81,17 +75,7 @@ Entering this skill means entering the code implementation environment, so set o
 
 ## Source Discovery
 
-At the start of each orchestration task:
-
-1. Resolve the feature root from the user's invocation and confirm it is a Leaf Feature, not an Initiative or a container.
-2. List the `*.md` files directly under the feature `code-ai/` directory.
-3. Exclude `README.md` and `implementation-plan.md` from worker candidates. The latter is the canonical orchestration plan, not an agent profile.
-4. Exclude non-profile drafts only when their own content says they are not agent profiles.
-5. Read `code-ai/README.md` when present and treat it as the live routing table.
-6. If it is missing or stale, still consider the discovered profiles by reading each relevant one and inferring scope from title, headings and body.
-7. Say in the main thread when the routing README looks missing or out of sync.
-
-Do not rely on a hard-coded owner list. New owner profiles become available when they appear in the profile library or the feature `code-ai/` directory. This discovery rule never applies to the review gate.
+A discovery worker resolves the Leaf, owner map and relevant role entries from `code-ai/README.md`. Use project role definitions plus task deltas. Accept legacy profiles and plans; recover missing routing from applicable sources or report a blocking gap. Send only responsibility, scope, dependencies and unresolved risks to the coordinator.
 
 ## Preflight Gate
 
@@ -101,8 +85,7 @@ Before dispatching:
 - Require phase `code-ai-profiles` completed, a passing Scope Gate, no blocking child, and satisfied dependencies.
 - Confirm the owner ids used by the profiles exist in the profile owners table and assigned implementation paths and contracts are independent. Owner IDs identify responsibility, not exclusion: sharing an owner ID alone does not require sequential work. Independent worktrees may modify independent implementation paths and contracts; coordinate shared work-root files and Git merge/index operations as necessary.
 - Treat `wave` as a scheduling hint only; real parallelism requires satisfied dependencies and non-overlapping implementation file and contract scope, and it is not capped by a configured number.
-- Read the authority pages that exist before dispatch: the resolved Wiki home, current role memory when present, and the topic pages covering the touched contract or risk.
-- If one of those pages is absent, continue with what exists and mention the gap only when it affects routing, contract safety or validation.
+- Workers consult relevant authority and check current dependencies, not an exhaustive startup bundle.
 - Check required external-client access early enough to resolve preparation before its acceptance
   step. Prefer an existing compatible native client and synthetic endpoint; verify tool discovery
   or the smallest permitted read-only operation. Do not require a particular desktop application,
@@ -130,35 +113,14 @@ additional approval is required for a source change within the existing authoriz
 
 ## Main Agent Responsibilities
 
-Own coordination and quality gates:
-
-- Decide whether the task should be split, sequenced, or kept in the main thread.
-- Enforce the preflight gate before dispatch.
-- Read the minimum required authority and profile sources; fully read only selected profiles.
-- Keep documentation decisions ahead of code or contract changes.
-- Select the right owner from the owners table.
-- Create subagents with narrow scope, explicit allowed files, forbidden files, acceptance criteria, validation expectations and an assigned item from the canonical implementation plan.
-- Obtain the source survey and owner input needed for one Feature-level plan, reusing current proposals for the same scope. Request a plan-only proposal for missing or changed input rather than repeating a completed survey per role. Approve the canonical plan before implementation edits; every worker checks that plan and its assigned scope before editing.
-- Prevent two agents from touching the same files or redefining the same contract unless explicitly sequenced.
-- Maintain or update documents before contract, schema, API, state, security, workflow or ownership changes.
-- Integrate outputs in the main thread and resolve cross-owner boundaries through documented contracts, not ad hoc edits.
-- Run final verification, or state the exact reason a check cannot run.
-- Trigger the review gate and the separated verification before claiming completion.
-- Report true status: completed, blocked, validation results, remaining risk, decisions needed.
+- Approve scope, dispatch qualified owners with non-overlapping writes and judge cross-owner contracts. Assign a worker for all documentation, integration, commands and state writes.
+- Inspect decisive evidence via targeted read-only excerpts. Request independent review and separate verification before accepting delivery. Report actual state and risks.
 
 Do not delegate final acceptance. Subagents produce owner work; the main agent decides whether it is integrated and acceptable.
 
 ## Feature Implementation Plan
 
-Every Feature implementation requires one durable plan before the first implementation edit. Store it at:
-
-```text
-<feature-root>/code-ai/implementation-plan.md
-```
-
-Use the shared format in `<code_ai>/implementation-plan-template.md` as the single authority for plan sections. Do not copy the full discussion or domain documents into the plan; cite them and record only the decisions needed to guide execution.
-
-After preflight and source discovery, inspect the actual code for the touched modules. Ask each selected implementation owner for a plan-only proposal where needed, then consolidate the proposals into the canonical plan. A bounded single-owner change still needs a short ordered plan; multi-owner, contract, schema/state, migration, security or otherwise high-risk work needs the applicable conditional details. If the main agent is also the implementer, write and check the plan in the same session without inventing an independent approval or a separate handoff.
+For bounded single-owner work approve a short assignment in the existing task record. For cross-owner, contract, migration, schema, state or security changes dispatch a worker to persist one shared `code-ai/implementation-plan.md` using `<code_ai>/implementation-plan-template.md`. The owner investigates missing evidence. Reuse existing surveys; request proposals only for unresolved dependencies.
 
 The plan must express the approved scope, owner/file boundaries, ordered work items, dependencies, expected results, verification/acceptance links and applicable risks or stop conditions. For parallel work, dependencies must be satisfied and both file and contract scopes must be non-overlapping. Put integration and verification checkpoints in the sequence; the main agent remains responsible for integration.
 
@@ -170,20 +132,13 @@ Treat the plan as the current execution authority, not a second lifecycle state.
 
 The plan and role handoffs refer to acceptance criteria by ID and relative link to the owning implementation document. When an acceptance criterion changes with the required authorization, keep the ID or assign one if the active criterion has none. Update the decision in the workbench and the criterion in its owning document, then synchronize the affected plan, profiles, test selectors or assertions, and evidence mapping. Mark superseded wording and prior outcomes with their applicable revision in the existing revision history or evidence. Before resuming or closing the affected item, verify that its current instructions and test verdict use the same criterion and repeat only affected checks.
 
-Verify each implementation step in place. Do not require a separate report after every step when the same model/session is implementing and coordinating. Use concise explicit checkpoints at planned milestones, multi-agent integration points, high-risk changes or material deviations. Record evidence in the normal handoff; deviations needing a product, contract, security or scope decision return to the user.
+Verify each implementation step in place. Do not require a separate report after every step when the same worker continues an approved assignment. Use concise explicit checkpoints at planned milestones, multi-agent integration points, high-risk changes or material deviations. Record evidence in the normal handoff; deviations needing a product, contract, security or scope decision return to the user.
 
 Review and verification use the same current plan to check approved scope, dependencies, integration and acceptance. Identify the approved plan together with the relevant source changes for each affected repository. A material plan or source change invalidates only affected conclusions; administrative or presentation changes do not automatically restart review. A separate snapshot or pre-review commit is not required by default.
 
 ## Context Discipline
 
-The main thread is the coordination, judgement and gate surface, not the reading or implementation engine.
-
-- Spend main-thread context on coordination, decisions and gates: intent, scope, approval, integration and final verification.
-- Outsource bulky reading, search and implementation to subagents. Keep the conclusion, the verdict and the evidence location in the main thread.
-- Do not read a large file end to end in the main thread. Use targeted search plus segmented reads, and cite the file and section that support a decision instead of quoting it.
-- Dispatch with the minimum sufficient context: objective, implementation root, allowed and forbidden files, the relevant authority paths, acceptance criteria and required output. Subagents read what they need from disk; do not paste the whole session history into a packet.
-- What the main thread retains is the decision, the approved scope and where the evidence lives, not the source text of documents or subagent transcripts.
-- A subagent summary is a pointer the main thread inspects, never authority by itself.
+Follow [implementation authority](../hl-workflow-governance/SKILL.md#implementation-authority). Keep raw artifacts out of the main thread. A summary points to evidence, never substitutes for it. Review a precise excerpt or ask an independent agent to resolve disputes.
 
 ## Owner Selection
 
@@ -202,39 +157,7 @@ If a task crosses owner boundaries, document or confirm the shared contract firs
 
 ## Planning Dispatch Protocol
 
-Apply the preflight gate and check current reading notes, surveys and owner proposals. Send the
-following compact planning packet only for missing or changed owner input. A planning response
-is a proposal for the canonical plan, not permission to edit; do not request another identical
-proposal from an owner whose applicable input is already available:
-
-```text
-You are <Owner Agent Name>.
-Wiki entry: <resolved home>, then <responsibility’s role memory if present>
-Profile: <path to the selected profile with binding responsibility and write scope>
-Code AI profile directory: <feature code-ai directory>
-Wiki root: <wiki root>
-Implementation root: <implementation root>
-Task objective:
-Required startup reads:
-- <authority and profile files relevant to this task>
-Tentative files in scope:
-Forbidden files:
-Expected documentation updates:
-Acceptance criteria:
-Validation commands:
-Output required:
-1. Return a plan-only proposal with expected files, dependencies, tests and risks. Do not modify files.
-2. Flag any missing authority or decision that prevents a reliable proposal.
-```
-
-After consolidating the proposals, write and approve the canonical plan at
-`<feature-root>/code-ai/implementation-plan.md`. Then send the implementation dispatch with the
-plan path, assigned plan item, final allowed/forbidden files and only the task-specific context the
-worker still needs. Do not resend the whole discovery packet if its sources are already available.
-The worker follows only the approved item, stops before changing an uncovered API, schema, state,
-security boundary, workflow, ownership or published contract, and returns the fixed implementation
-handoff with modified files and evidence. The main agent records the plan approval and scope in the
-main thread.
+Send one assignment per independent scope. Include objective, owner, allowed and excluded paths, contract dependencies, acceptance IDs and evidence location. A proposal for missing input is read-only until approval. A designated worker records the approved plan when required. Only workers execute the changes. Reject scope creep, reassign fixes, and use separate review and verification contexts.
 
 ## Monitoring and Stall Handling
 
@@ -274,6 +197,10 @@ Documentation precedes contract changes. Before any change to an API, schema, ru
 The main agent owns this gate even when a subagent writes the draft.
 
 ## Review Gate
+
+Use the [independent review receipt](../hl-feature-workspace/SKILL.md#independent-review-receipt) for governed Leaves. Dispatch the first review through handoff. Rework, resumption and legacy in-flight review require an executor to reopen review in-progress via transition. Reopening acceptance rotates the round, clears prior acceptance and requires renewed review of affected changes. Never rewrite completed historical acceptance.
+
+The independent reviewer runs `review-source --feature FILE` before inspection. Review and verify the actual Feature worktree selected automatically under `.factory/worktrees/<feature-id-lowercase>` (tree root for split, `repo.code_path` inside it for mono). The digest binds its identity. Use the regular code root only without a Feature worktree. Stop on a mismatched or missing expected tree. Never merge to prepare review; merge-back requires ready status and separate authorization. Require the current `review_round`, source digest, distinct declared identities, explicit PASS and substantive findings in the same local review report. A stale receipt blocks advancement even if unaffected findings remain reusable. Reinspect the changed scope before renewing it. The coordinator checks actual independence and the decisive evidence. The optional strict snapshot below cannot replace this protocol.
 
 For any code or behaviour change, run the fixed review gate before claiming completion:
 
@@ -330,13 +257,7 @@ Git merge, `ready-to-merge / ready`, and long-term wiki authority merge are thre
 
 Update the owning `feature.yaml` only through the state machine, never by hand-editing `phase`/`state`:
 
-```bash
-<PYTHON> <FACTORY_ROOT>/skills/hl-feature-workspace/scripts/feature_workspace.py transition \
-  --feature <feature_workspace>/initiatives/<initiative>/features/<feature>/feature.yaml \
-  --phase <phase> --state <state> \
-  --next-skill <skill> --next-instruction "<instruction in project.language.docs>" \
-  --registry <registry>
-```
+Dispatch a lifecycle worker for each approved boundary. Prefer `feature_workspace.py handoff --registry R --feature F --to TARGET --expected-phase P --expected-state S --expected-digest SHA256` using the digest from the approved summary for implementation, review, acceptance and ready-to-merge. Use registered transition for blockers, recovery or older bindings. Never advance without relevant evidence or a successful post-write check.
 
 | Boundary | Phase | State |
 | --- | --- | --- |
@@ -355,7 +276,7 @@ At every transition:
 1. Preserve all existing required `context_refs`.
 2. Add formal references to new implementation, review, verification and acceptance evidence.
 3. Set `next_action` to the next workflow skill and a concrete instruction.
-4. Run `factory gate workspace --work <WORK_ROOT>` immediately after writing the manifest.
+4. Require a successful post-write workspace check. Reuse an equivalent receipt from handoff for identical inputs; otherwise the worker runs the workspace gate.
 5. If it fails, repair the manifest before continuing; never report a transition as successful from prose alone.
 
 If implementation, review or acceptance is incomplete, failed or not verified, keep the truthful current phase with `in-progress`. Use `blocked` only under the workspace rules. Never mark `acceptance / completed` while any required acceptance item is failing, blocked or unverified.
@@ -377,43 +298,12 @@ is outstanding, report the handoff as incomplete or blocked.
 
 ## Acceptance Checklist
 
-Produce the checklist in the user's language, usable without reading subagent transcripts. Match a different language only when the user explicitly asks.
-
-For every requirement or acceptance criterion include:
-
-- Feature ID and a short requirement name.
-- What was implemented, and where.
-- Preconditions: fixtures, services, accounts, permissions, test data.
-- The exact automated command or the manual UI/API procedure.
-- The expected observable result.
-- The evidence already obtained.
-- Status: passing, failing, blocked, or not verified.
-- Known limitations, safety boundaries and cleanup steps.
-
-Order entries by dependency and user workflow, not by file path or completion time. Separate automated checks from manual acceptance steps. Never mark a manual step as passed unless it was actually performed.
+Keep one criterion-to-evidence mapping. Link the owning requirement and actual outcome; show unmet criteria and limitations explicitly.
 
 ## Reproducible Acceptance Steps
 
-After the checklist, give a numbered procedure:
-
-1. State the implementation root and required runtime.
-2. Start required services with exact commands.
-3. Prepare fixtures or safe test data.
-4. Run the automated validation commands.
-5. Perform the manual, user-visible checks in workflow order.
-6. Inspect relevant logs, traces, reports or persisted artifacts.
-7. Restore or clean temporary state.
-8. State the final pass/fail rule.
-
-Commands must be directly runnable. UI steps name the page, control, input, action and expected result. Where `security.sensitive_classes` or `security.forbidden_operations` apply, preserve the read-only and safety constraints and never imply that a real, irreversible action was tested unless it was explicitly authorized.
+Keep reproduction details with the evidence. Return the entry point and decisive observations.
 
 ## Final Response Order
 
-The final response uses this order:
-
-1. True implementation status.
-2. Human-readable acceptance checklist.
-3. Reproducible acceptance steps.
-4. Delivery commits or their blockers, remaining risks and anything unverified.
-
-Do not claim completion before all four exist, with evidence and the `ready-to-merge / ready` transition recorded.
+State status, user-visible outcome, decisive results, remaining risks and any authorized next step. Keep the summary short unless detail is requested.

@@ -14,7 +14,7 @@ from uuid import uuid4
 import zlib
 from datetime import datetime, timezone
 
-from . import flow_recording, util
+from . import flow_recording, flow_scopes, util
 
 EVENTS = ("UserPromptSubmit", "PostToolUse", "SubagentStart", "SubagentStop", "Stop",
           "Interrupt", "SessionEnd")
@@ -46,7 +46,7 @@ def ledger(directory, create=False, readonly=False):
     elif not path.is_file():
         raise util.FactoryError("missing enrolled group ledger")
     mode = "rwc" if create else ("ro" if readonly else "rw")
-    conn = sqlite3.connect(path.as_uri() + "?mode=" + mode, uri=True, timeout=20)
+    conn = sqlite3.connect(flow_scopes.sqlite_uri(path, mode), uri=True, timeout=20)
     try:
         conn.row_factory = sqlite3.Row
         if create:

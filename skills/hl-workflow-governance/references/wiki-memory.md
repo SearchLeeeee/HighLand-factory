@@ -13,8 +13,14 @@ Place product intent, business rules and accepted behavior under `product/`; pla
 When a project explicitly separates a former process root, the resolver also returns
 `retained_*` paths. New tasks and current writes use the active paths. Use retained paths
 only on an explicit history lookup. Keep the active Feature number counter continuous and
-move any open work to the active root before registering the former root as retained. The
-active registry may declare `canonical_path_aliases` from old Wiki-relative paths to
+move any open work to the active root before registering the former root as retained.
+
+For co-located retained work, `workflow.retained_registry` points to a read-only registry
+beside the active Feature registry. Its terminal Initiatives remain in the standard
+`initiatives/` directory, and existing Quick and Refactor records use their normal status
+directories. Keep the retained registry and its registered tasks read-only.
+
+The active registry may declare `canonical_path_aliases` from old Wiki-relative paths to
 their current targets for history lookup without rewriting sealed tombstones. A string target
 applies to all matching Feature records. For an old page split across new topics, use a
 mapping from the real retained Feature IDs to one target or a list of targets. Each target

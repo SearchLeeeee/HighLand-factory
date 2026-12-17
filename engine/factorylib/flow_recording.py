@@ -73,7 +73,7 @@ def ledger(args, *, create=False, read=False, bind_scope=False):
     if not create and not path.is_file():
         raise util.FactoryError("flow not found; check --work or the shared --records directory")
     mode = "rwc" if create else "ro" if read else "rw"
-    db = sqlite3.connect(path.as_uri() + "?mode=" + mode, uri=True, timeout=20)
+    db = sqlite3.connect(flow_scopes.sqlite_uri(path, mode), uri=True, timeout=20)
     db.row_factory = sqlite3.Row
     try:
         if create:

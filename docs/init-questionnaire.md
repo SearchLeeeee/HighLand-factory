@@ -90,7 +90,7 @@ Adopt must additionally determine:
 - Whether an old Feature Workspace exists and must be preserved at its current path (set `layout.feature_workspace` compatibility override) or migrated later.
 - Which old skills/rules remain valid and which are replaced; produce a migration mapping in `init-record.md`.
 - A recoverable pre-adopt Git baseline. Record the branch, SHA and any existing snapshot used. Identify dirty content separately. Create a local tag or branch only when needed for retention or recovery and covered by the approved plan.
-- After the skeleton is valid, run the **adopt code analysis** phase: read-only subagents analyze the codebase and the main session writes an evidence-based wiki baseline (`architecture/overview.md`, `domain/overview.md`, `implementation/overview.md`, `testing/overview.md`, `governance/runtime-and-operations.md`) plus updates to `project-facts.md` and the authority map. See `skills/hl-factory-init/references/adopt-code-analysis.md`.
+- After the skeleton is valid, run the **adopt code analysis** phase: read-only subagents analyze the codebase and the assigned documentation worker writes an evidence-based wiki baseline (`architecture/overview.md`, `domain/overview.md`, `implementation/overview.md`, `testing/overview.md`, `governance/runtime-and-operations.md`) plus updates to `project-facts.md` and the authority map. See `skills/hl-factory-init/references/adopt-code-analysis.md`.
 
 ## 5. Init definition of done
 

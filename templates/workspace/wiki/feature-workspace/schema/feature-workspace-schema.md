@@ -287,3 +287,8 @@ retained 路径或反向历史链接。历史审计必须带着具体问题、�
 先写入 `migration-candidates.yaml`，保留来源文件和原始语义，再由人工分类为
 `accepted-feature`、`rejected`、`duplicate` 或 `informational-boundary`。只有
 `accepted-feature` 才进入正式 Initiative/Feature 工作区。
+
+
+## 执行代理与兼容路径
+
+独立功能由执行代理调用 `feature_workspace.py register-single`，通过兼容 Initiative 承载单 Leaf。保留原编号、依赖、集成、合并和归档契约，八维评分和结构性门禁仍生效。旧记录按原规则读取。代理以 `handoff` 提交目标阶段、预期原状态和已审核快照的 `--expected-digest`，支持 implementation、review、acceptance 与 ready-to-merge；保留中间阶段语义。退回、阻塞和恢复沿用 `transition`。只接受满足原证据和写后校验要求的回执。使用 `summary` 按需查询当前状态和引用。

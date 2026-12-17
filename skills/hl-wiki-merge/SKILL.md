@@ -5,14 +5,13 @@ description: Use when staged Markdown must be folded semantically into the long-
 
 # Wiki Merge
 
+Apply `skills/hl-workflow-governance/SKILL.md` (Implementation authority). During implementation the main session only coordinates, audits and dispatches. Assign all commands, edits, verification and delivery operations below to scoped workers. Never take over when a worker is unavailable.
+
 On an initialized work repo run `factory resolve --work <WORK_ROOT> --json`, read `<wiki>/README.md` first, then the current responsibility’s page in `<role_memory>/` if present. Use the returned paths and follow `<FACTORY_ROOT>/skills/hl-workflow-governance/references/wiki-memory.md` for role routing and task experience.
 
-## Questioning Style
+## Decision guidance
 
-All user-facing questions must use Socratic questioning. Before asking, read
-`<FACTORY_ROOT>/skills/hl-workflow-governance/references/socratic-questioning.md`
-(relative to the located factory checkout during bootstrap). Follow that shared policy for
-chat, choice panels and workbench questions; preserve existing explicit authorization gates.
+Use the shared decision policy in `skills/hl-workflow-governance/references/socratic-questioning.md`. Ask only about consequential unresolved choices.
 
 Use this skill to absorb useful staged documentation into the long-term wiki at `wiki/`. The merge
 is semantic: update existing authority documents in their current style and structure, and create a
@@ -200,7 +199,7 @@ Before replacing a registered Feature's active manifest reference with its merge
    routes to narrow source files and headings, and to canonical targets. Feature and Initiative IDs
    may exist inside this retained bundle and the routing record, but never inside canonical wiki
    documents and never as reverse-history links.
-4. Generate `history-checksums.sha256` after every retained-history file is final:
+4. After checksumming, the delivery worker can obtain the external routing candidate via `feature_workspace.py archive-record --initiative-manifest I --feature-id ID --merge-evidence RELATIVE_FILE`. Apply that candidate only within existing merge authority and revalidate. Generate `history-checksums.sha256` after every retained-history file is final:
 
 ```bash
 <PYTHON> <FACTORY_ROOT>/skills/hl-history-trace/scripts/trace_feature_history.py checksum --root <retained-feature-root> --output <retained-feature-root>/history-checksums.sha256

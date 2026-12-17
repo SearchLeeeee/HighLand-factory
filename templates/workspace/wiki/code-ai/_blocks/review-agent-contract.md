@@ -3,6 +3,8 @@
 > 类型：项目级通用约束 · 适用：所有独立评审角色
 > 本块规定报告契约；评审程序与发现级别以项目评审入口页为准。
 
+对采用轮次校验的 Leaf，在同一份本地 `review-evidence` 报告正文前加 YAML 头。按[评审门](review-gate.md)取得并原样保留 `feature_id`、`review_round` 和 `source_digest`，填写不同的 `implementer`、`reviewer` 身份及 `independent: true`。只有独立评审实际通过时写 `verdict: PASS`，未解决问题写 FAIL 或 BLOCKED。有条件通过不能直接登记 PASS。保留一个当前引用、既有发现和非空的下列报告正文。
+
 ## 固定报告章节
 
 评审报告必须包含以下章节，顺序固定，缺项写“无”，不得改名或合并：

@@ -98,7 +98,7 @@ WORKFLOW_BOOLEAN_KEYS = (
     "initiative_integration_required",
 )
 WORKFLOW_KEYS = set(WORKFLOW_BOOLEAN_KEYS) | {
-    "scope_gate", "process_workspaces", "workspace_root", "retained_workspace_root",
+    "scope_gate", "process_workspaces", "workspace_root", "retained_workspace_root", "retained_registry",
 }
 TOP_LEVEL_KEYS = set(DEFAULT_CONFIG)
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -339,9 +339,11 @@ def validate_config(config: dict[str, Any]) -> tuple[list[str], list[str]]:
                 errors.append(f"workflow.{key} must be a boolean")
         try:
             process_workspace_names(config)
-            for key in ("workspace_root", "retained_workspace_root"):
+            for key in ("workspace_root", "retained_workspace_root", "retained_registry"):
                 if key in workflow:
                     workspace_name(workflow[key])
+            if "retained_workspace_root" in workflow and "retained_registry" in workflow:
+                errors.append("configure only one of workflow.retained_workspace_root and workflow.retained_registry")
         except ValueError as exc:
             errors.append(str(exc))
         scope_gate = workflow.get("scope_gate")
