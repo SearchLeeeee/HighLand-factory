@@ -26,7 +26,7 @@ or fixture when the change affects those gates.
 | Evaluate a proposed capability | `$hl-feasibility-grill` confirms scope and hands off the first admissible Leaf after initial decomposition. |
 | Register, split, transition or close a Feature | `$hl-feature-workspace` owns the state machine, registry-backed transitions and workspace gate. |
 | Discuss one dependency-ready Leaf | `$hl-feature-discuss` owns confirmed conclusions and domain documents. After resolving material choices within authorization and passing the document gate, it invokes `$hl-feature-profile-generate` in the same session. Honor a documents-only scope or explicit pause. |
-| Generate or resume profiles | `$hl-feature-profile-generate` owns the profiles, completion transition and post-write gate. Use a compact handoff only on a real session change. |
+| Generate or resume profiles | `$hl-feature-profile-generate` owns the profiles, completion transition and post-write gate. For implementation, give the user the [new-session prompt](../hl-feature-discuss/SKILL.md#handoff-prompt) and stop. Never start or transfer automatically. |
 | Implement a Leaf | In a restricted coordination context, `$hl-feature-orchestrator` owns the plan, review and acceptance through `ready-to-merge / ready`. |
 | Integrate the Initiative | `$hl-initiative-merge` owns cross-Feature testing, registration of PASS and handoff of the eligible merge scope. |
 | Promote staged knowledge to the Wiki | `$hl-wiki-merge` checks the applicable merge authority, updates canonical documents and affected MOCs, validates and closes each Feature in dependency order. |

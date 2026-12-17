@@ -90,7 +90,7 @@ Profiles describe owner scope only. The implementation plan, preflight, goal and
 
 ## Session Boundary
 
-Transfer only when scope or context requires it.
+For both nested and resumed generation, follow the [new-session handoff](../hl-feature-discuss/SKILL.md#handoff-prompt). Return the prompt to the user and stop before implementation. Never transfer control automatically.
 
 - When the profiles pass the quality gate, this skill records `code-ai-profiles / completed`
   through `$hl-feature-workspace` with `--next-skill hl-feature-orchestrator` and an instruction

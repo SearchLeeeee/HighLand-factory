@@ -46,7 +46,7 @@ git clone https://github.com/SearchLeeeee/HighLand-factory.git
 | 阶段 | 从哪里进入 | 何时进入下一步 |
 | --- | --- | --- |
 | 可行性与拆解 | `$hl-feasibility-grill` | 确认可行范围，逐个候选执行 Scope Gate，登记依赖并封存清单。按需展示依赖并指出首个可讨论的 Leaf。 |
-| 讨论与实施规格 | `$hl-feature-discuss I001-F01` | 复用已有决定，只确认真实取舍。执行者按授权记录规格和角色差异，门禁通过后按需交接。 |
+| 讨论与实施规格 | `$hl-feature-discuss I001-F01` | 复用已有决定，只确认真实取舍。执行者按授权记录规格和角色差异，门禁通过并准备进入实施时，提供可复制的提示词并停止。请新开会话粘贴提示词。 |
 | 实现、评审与验收 | 编排会话运行 `$hl-feature-orchestrator I001-F01` | 主 agent 审批 owner 计划、组织独立评审，并按项目配置安排独立验收。证据齐备后，Leaf 进入 `ready-to-merge / ready`。 |
 | 跨 Feature 集成 | `$hl-initiative-merge I001` | 所有活动 Leaf 就绪后，在新的集成证据目录验证跨 Feature 场景，登记 PASS 并检查 Initiative 的合并资格。 |
 | 长期 Wiki 合并 | `$hl-wiki-merge` | 按项目要求取得合并授权，依赖在前，逐个 Leaf 更新权威文档和导航。全量 Wiki 校验通过后，保留原始资料、登记 `merged / completed` 并切换权威。 |

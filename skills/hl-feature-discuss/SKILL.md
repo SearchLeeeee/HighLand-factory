@@ -1,6 +1,6 @@
 ---
 name: hl-feature-discuss
-description: Resolve material decisions for a registered Leaf, record the specification and route authorized implementation to a dedicated coordinator.
+description: Resolve material decisions for a registered Leaf, record the specification and prepare a copyable prompt for the user to start implementation in a new session.
 ---
 
 # Feature Discuss
@@ -164,4 +164,13 @@ Then re-run `factory gate workspace --work <WORK_ROOT>`. Never report a transiti
 
 ## Handoff Prompt
 
-After `code-ai-profiles / completed` and workspace validation, dispatch the applicable commit checkpoint through the delivery worker. Preserve authorized recording continuity. A discussion or planning request stops here. For authorized implementation with compact context, switch to `$hl-feature-orchestrator` coordination without extra confirmation. Otherwise transfer the objective, authority, decision summary, dependencies, evidence pointers and remaining scope to a clean coordinator. Supply a copyable resume prompt only if requested or automatic transfer is unavailable. Never grant new authority during transfer.
+Respect discussion-only, planning-only, documents-only and explicit pause boundaries. Report missing inputs or failed gates as blockers. After `code-ai-profiles / completed` and a passing workspace gate, have the delivery worker complete the applicable commit checkpoint before handing off.
+
+For every transition to implementation, tell the user to open a new session in the project and paste the following prompt. Always provide one fenced, copyable prompt per Leaf in the reply. Stop the current session here. Never invoke the orchestrator, start implementation, open a session or transfer control automatically, even with compact context, prior authorization or available transfer tools.
+
+Fill in actual values from the validated package and conversation. Leave no placeholders or references to chat history.
+
+- Include `$hl-feature-orchestrator` followed by the full registered Leaf ID, project name, work root, code and Feature paths, objective and dependencies.
+- State the authorized scope, its source, exclusions and stop conditions. If implementation authority is missing, explicitly require authorization before starting. Never infer permission to merge or push.
+- Cite the handoff revision or documented exception, workspace gate result and paths to the manifest, workbench, owning specifications, acceptance criteria and profile index. Summarize confirmed decisions, deferred questions, parallel development choice and the authorized target up to `ready-to-merge / ready`.
+- Preserve any authorized recording using the [handoff procedure](../hl-workflow-governance/references/execution-preparation.md), including its first-line marker.

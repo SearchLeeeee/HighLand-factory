@@ -25,7 +25,7 @@ in that checkout. Require a passing doctor including the workspace validator. Re
 
 Follow the [shared questioning policy](../hl-workflow-governance/references/socratic-questioning.md) for all user-facing questions.
 
-Resolve a unique registered Leaf from the explicit task or authorized handoff. Ask only if ambiguous. A worker checks binding and applicable recording continuity. Continue in the same session only if context is compact and coordination boundaries apply; otherwise transfer a compact decision summary to a restricted coordinator.
+Resolve a unique registered Leaf from the explicit task or authorized handoff. Ask only if ambiguous. A worker checks binding and applicable recording continuity. After discussion or profile generation, start only in a new session initiated by the user. In the originating session, follow the [handoff procedure](../hl-feature-discuss/SKILL.md#handoff-prompt) and stop. Verify implementation authority before dispatching implementation.
 
 The Feature's Code AI profiles live under its feature root:
 

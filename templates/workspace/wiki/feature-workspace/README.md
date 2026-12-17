@@ -135,7 +135,7 @@ Initiative 的 `initial_decomposition.status` 必须是 `completed`，否则先�
 记录 `implementation-docs / completed` 并运行 `gate workspace`；通过后在同一会话自动
 调用 `$hl-feature-profile-generate`，无需用户再次确认文档、批准 profiles 阶段或另行调用。
 缺失输入、门禁失败或新发现的未决需求须先修复或解决，不得跳过；只对具体未决事项提问。
-用户限定只写文档或暂停时遵守。阶段分别登记，不额外要求用户批准。已有实施授权且上下文精简时转入编排模式，否则以精简摘要交接，仅在需要时提供接续提示词。
+用户限定只写文档或暂停时遵守。阶段分别登记，不额外要求用户批准。进入实施前，按 `$hl-feature-discuss` 的交接规则提供已填好项目、Leaf、授权和依据的可复制提示词，请用户新开会话粘贴。当前会话到此停止，即使已有授权也不自动转交或启动实施。
 
 ### 5. 实现、review、验收
 
