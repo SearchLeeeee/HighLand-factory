@@ -37,6 +37,28 @@ Keep machine-private paths, endpoints, credentials and raw sensitive logs in the
 local configuration or permitted private handoff. Persist only allowed references and synthetic
 evidence in versioned task documents.
 
+### Group Foreseeable Permission Questions
+
+During planning the preparer checks dependencies, samples, services and resource conflicts
+through acceptance using only permitted evidence and checks. Reuse explicit, valid decisions
+within scope. Never extend one Leaf's permission to another. Skip questions if none are needed.
+
+Give the coordinator related gaps the user can decide together in one itemized request.
+Include all unasked items the user can decide now in the first request, even those identified
+in discussion or older handoffs. Never repeat requests awaiting a reply or already refused.
+List a shared dependency once across roles or Leaves in the requested scope, naming the tasks,
+environments and shared limits. Include any read-only probe needing consent alongside foreseeable
+options for missing samples or services, resource conflicts, limited retries, retention and cleanup.
+State each trigger, target, effect and limit. Recommend the smallest sufficient set. Let the
+user accept it, modify items or decline them individually in one reply. Keep unrelated requests,
+mandatory per-action confirmations and host command reviews separate.
+
+In the existing plan or handoff, distinguish unasked gaps from requests awaiting a reply.
+Carry decisions, sources, scope, expiry and remaining budget. Follow up only on newly actionable
+gaps or the specific part of a decision affected by changed conditions. Act only within valid
+permission and when applicable triggers are met. Stop affected actions on expiry or budget
+exhaustion. Continue independent work.
+
 ## Reuse At The Appropriate Level
 
 Reusing a toolchain or download cache does not imply reusing a build, running process or dataset.

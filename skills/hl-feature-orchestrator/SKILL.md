@@ -105,6 +105,12 @@ Carry already working entry points and their reuse conditions forward instead of
 them per worker. Safe verification preparation may overlap implementation/review; formal review
 waits for stable sources and final acceptance waits for the required review to pass.
 
+At startup or resumption, including direct requests and legacy handoffs, have that preparer
+[group foreseeable permission questions](../hl-workflow-governance/references/execution-preparation.md#group-foreseeable-permission-questions)
+through acceptance. Reuse explicit grants only while applicable. Workers report gaps to the
+coordinator, who sends one itemized request if needed and follows up only on new or changed
+needs. Continue independent work while awaiting decisions.
+
 At session or role handoff, apply the same reference's continuity rules: retain the critical
 conditions in the coordinator's judgement, not just a reader's file list; pass actual evidence
 scope, continuation references and unverified work. If a selected source is replaced or recreated,

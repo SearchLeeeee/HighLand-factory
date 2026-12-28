@@ -60,6 +60,7 @@ At discussion wrap-up in either mode, derive the acceptance scope, required test
 
 - Classify visual/interaction impact when deriving the criteria. When in scope, require persistent evidence tied to the tested build, route/state, and viewport. When not applicable, record why.
 - For required criteria that depend on an external source, check available evidence for the required sample, window and inputs. Use an existing authorized read-only probe when evidence is insufficient and the probe can resolve the question. Record a concrete passing scenario, any acceptable substitute evidence and what remains unverified without a real sample. Resolve a material ambiguity at the existing discussion boundary.
+- For those scenarios, [group foreseeable permission questions](../hl-workflow-governance/references/execution-preparation.md#group-foreseeable-permission-questions). Identify which gaps and conditional steps can be decided together now and which require later evidence. In discussion-only scope, flag future needs without seeking execution authority.
 
 ### Workbench save timing
 
@@ -171,6 +172,6 @@ For every transition to implementation, tell the user to open a new session in t
 Fill in actual values from the validated package and conversation. Leave no placeholders or references to chat history.
 
 - Include `$hl-feature-orchestrator` followed by the full registered Leaf ID, project name, work root, code and Feature paths, objective and dependencies.
-- State the authorized scope, its source, exclusions and stop conditions. If implementation authority is missing, explicitly require authorization before starting. Never infer permission to merge or push.
+- Summarize implementation and acceptance permissions with their sources, exclusions, stop conditions and any stage or single-use limits. Distinguish grants, refusals, requests awaiting a reply and questions not yet asked. If implementation authority is missing, explicitly require authorization before starting. Never infer permission to merge or push.
 - Cite the handoff revision or documented exception, workspace gate result and paths to the manifest, workbench, owning specifications, acceptance criteria and profile index. Summarize confirmed decisions, deferred questions, parallel development choice and the authorized target up to `ready-to-merge / ready`.
 - Preserve any authorized recording using the [handoff procedure](../hl-workflow-governance/references/execution-preparation.md), including its first-line marker.

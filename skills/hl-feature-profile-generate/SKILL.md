@@ -52,6 +52,8 @@ Use `code-ai/README.md` as the executable assignment index. Keep existing valid 
 
 Identify required owners, allowed paths, exclusions, dependency order, evidence references and acceptance IDs. Reuse the shared project policy, coding discipline, review and verification rules. Add a separate reading assignment only for a concrete unresolved question. No duplicate implementation plan for a simple assignment.
 
+On initial generation or direct resumption, cite the sources of current permissions, limits and exclusions in `code-ai/README.md`. Distinguish grants, refusals, requests awaiting a reply and questions not yet asked. Leave follow-up to the [shared question process](../hl-workflow-governance/references/execution-preparation.md#group-foreseeable-permission-questions) without requesting approval during generation.
+
 ## Profile Template
 
 For each needed role, reference its shared authority and record only its scope, relevant source, constraints, expected outcome, verification and handoff. Keep references relative to the file.
