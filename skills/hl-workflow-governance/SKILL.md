@@ -50,9 +50,9 @@ or fixture when the change affects those gates.
 - Reuse passing checks for the same inputs and target. Run the required post-write gate
   after each lifecycle change. A full doctor can supply entry gate results when it actually
   ran them. Keep the same plan and evidence references across nested skills.
-- For environment preparation, debug recording, changes of evidence source and cross-session
-  continuity, use the [execution and handoff procedure](references/execution-preparation.md).
-  It defines when to recheck a source, reuse a runtime or seal a recording.
+- Use the applicable section of the [execution and handoff procedure](references/execution-preparation.md)
+  for acceptance feasibility, grouped permissions, resource reuse, evidence continuity,
+  recovery and optional debug recording. Apply it at the point of need.
 - Use the owning implementation document and its stable criterion ID for acceptance. Follow
   the [frontend design procedure](references/frontend-page-design.md) for page changes and the
   [Wiki memory procedure](references/wiki-memory.md) for project and role knowledge.
@@ -64,11 +64,13 @@ or fixture when the change affects those gates.
 
 During implementation the main session only coordinates, audits and dispatches. This applies to Quick, independent Features, Initiatives, integration, rework, maintenance and delivery. Even a single-line fix requires a worker. User authorization sets the delivery scope; it never turns the coordinator into an implementer.
 
-- The coordinator selects owners, adjudicates contracts, approves scope, reviews decisive evidence and decides acceptance. Dispatch a worker with the outcome, allowed files, exclusions, dependencies, acceptance IDs and expected result. A bounded task needs just that assignment. Do not send ready-to-apply patches as assignments.
+- The coordinator selects owners, adjudicates contracts, approves scope, reviews decisive evidence and decides acceptance. Give each worker the outcome, allowed files, exclusions, dependencies, acceptance IDs, validation entry points, reusable resources, evidence destination and escalation conditions. That assignment suffices for bounded work. Never dispatch a ready-to-apply patch.
 - Only assigned workers perform discovery at scale, implementation, document or evidence edits, tests, browser checks, deployments, Git operations and lifecycle writes. All executable instructions below and in linked procedures address those workers. Independent reviewers and verifiers never sign off their own implementation. Return defects to the original owner or a replacement; reassess affected evidence before final acceptance.
 - Never grant the coordinator generic shell, patch, filesystem mutation, script execution or external write tools. It may request a narrow read-only excerpt, an evidence reference or an approved dispatch intent. Keep worker permissions scoped. Never pass shell text or arbitrary paths through an intent.
 - When a worker stalls, recover the same task, queue it, release completed workers or reassign the remaining scope. With one slot, schedule distinct roles sequentially. Without a qualified executor pause only dependent work, report the missing capability and preserve the resume point. No direct takeover. On unauthorized changes stop affected delivery, preserve user changes and arrange independent inspection. Unknown attribution is unverified.
-- Keep only decisions, constraints, assignments/dependencies, blockers, findings and evidence pointers in the main session. Filter output before delivery. Report a short delta, test result, remaining risk, reference and next action. Keep logs, screenshots and large diffs at authorized locations. Request targeted excerpts for disputed claims. Use completion signals, not routine polling. Hand off the same compact view after interruption or compaction.
+- Within an approved assignment, continue through local checks, repairs and documentation. Report once per milestone or handoff, with the change, result, evidence reference, remaining risk and next action. Escalate blockers, conflicting resources and decisions outside scope promptly. The coordinator consolidates user updates from existing evidence.
+- Keep decisions, constraints, assignments, dependencies, blockers, findings and evidence pointers in the main session. Workers locate relevant sections via indexes, matching lines or focused diffs. Preserve originals, logs and screenshots at authorized locations. Return counts, exit status and evidence location for passing checks, or the first actionable error with relevant context. After truncation narrow the query and recover missing decisive output before judging. Use targeted excerpts to resolve disputes.
+- Prefer completion signals over polling. After interruption or compaction, [resume on changed conditions](references/execution-preparation.md#resume-on-changed-conditions) with the same compact handoff.
 
 ### Host enforcement
 

@@ -147,9 +147,10 @@ Treat the plan as the current execution authority, not a second lifecycle state.
 
 The plan and role handoffs refer to acceptance criteria by ID and relative link to the owning implementation document. When an acceptance criterion changes with the required authorization, keep the ID or assign one if the active criterion has none. Update the decision in the workbench and the criterion in its owning document, then synchronize the affected plan, profiles, test selectors or assertions, and evidence mapping. Mark superseded wording and prior outcomes with their applicable revision in the existing revision history or evidence. Before resuming or closing the affected item, verify that its current instructions and test verdict use the same criterion and repeat only affected checks.
 
-Verify each implementation step in place. Do not require a separate report after every step when the same worker continues an approved assignment. Use concise explicit checkpoints at planned milestones, multi-agent integration points, high-risk changes or material deviations. Record evidence in the normal handoff; deviations needing a product, contract, security or scope decision return to the user.
-
-Review and verification use the same current plan to check approved scope, dependencies, integration and acceptance. Identify the approved plan together with the relevant source changes for each affected repository. A material plan or source change invalidates only affected conclusions; administrative or presentation changes do not automatically restart review. A separate snapshot or pre-review commit is not required by default.
+Verify each step in place. Review and verification use the same approved plan and applicable
+source changes per repository to check scope, dependencies, integration and acceptance.
+Reassess conclusions affected by material changes. A separate snapshot or pre-review commit
+is optional unless required by the contract.
 
 ## Context Discipline
 
@@ -172,7 +173,11 @@ If a task crosses owner boundaries, document or confirm the shared contract firs
 
 ## Planning Dispatch Protocol
 
-Send one assignment per independent scope. Include objective, owner, allowed and excluded paths, contract dependencies, acceptance IDs and evidence location. A proposal for missing input is read-only until approval. A designated worker records the approved plan when required. Only workers execute the changes. Reject scope creep, reassign fixes, and use separate review and verification contexts.
+Send one [complete assignment](../hl-workflow-governance/SKILL.md#implementation-authority)
+per independent scope. Keep proposals read-only until approval. Assign required plan writes
+to a worker. Let a qualified owner carry implementation through checks, repairs, documentation
+and evidence without per-step acknowledgements. Keep review and verification independent.
+Each lifecycle boundary still requires its own decision.
 
 ## Monitoring and Stall Handling
 
@@ -206,21 +211,9 @@ Use the [independent review receipt](../hl-feature-workspace/SKILL.md#independen
 
 The independent reviewer runs `review-source --feature FILE` before inspection. Review and verify the actual Feature worktree selected automatically under `.factory/worktrees/<feature-id-lowercase>` (tree root for split, `repo.code_path` inside it for mono). The digest binds its identity. Use the regular code root only without a Feature worktree. Stop on a mismatched or missing expected tree. Never merge to prepare review; merge-back requires ready status and separate authorization. Require the current `review_round`, source digest, distinct declared identities, explicit PASS and substantive findings in the same local review report. A stale receipt blocks advancement even if unaffected findings remain reusable. Reinspect the changed scope before renewing it. The coordinator checks actual independence and the decisive evidence. The optional strict snapshot below cannot replace this protocol.
 
-For any code or behaviour change, run the fixed review gate before claiming completion:
-
-`<code_ai>/review-agent.md`
-
-Resolve it relative to `WORK_ROOT`. Do not replace it with a discovered profile. If it is unreadable and `workflow.review_required` is on, stop and report that the gate cannot run.
-
-Give the review subagent:
-
-- Affected owners
-- Changed files
-- Contract, API, schema, runtime, state and security implications
-- Owner-specific review focus
-- Validation already run
-- Remaining risk areas
-- The source identity and file scope: Git revision plus relevant diff/new files when uncommitted
+For any code or behaviour change, run the [fixed review gate](#scope) before claiming completion.
+Give the reviewer the affected owners and files, owner-specific focus, contract, API, schema,
+runtime, state and security implications, prior validation and remaining risks.
 
 Before review, identify the implementation and the design or acceptance sources needed to judge
 the change. An existing commit normally identifies committed content sufficiently. Uncommitted
@@ -228,10 +221,15 @@ work may be reviewed using HEAD plus the relevant diff and new-file contents; re
 new-file content necessary to reconstruct that target when no commit identifies it. Keep those
 sources stable during review. Missing source that prevents a reliable judgement blocks that part.
 
-Before accepting the verdict, check whether the reviewed sources, contract or acceptance conditions
-changed. Re-review affected findings and files. Unrelated commits, lifecycle/evidence updates and
-non-semantic edits do not invalidate unchanged conclusions. Broaden review when the actual impact
-crosses the prior boundary or cannot be bounded, rather than automatically restarting every check.
+Cover the agreed scope on first review. Consolidate findings from each round and flag urgent
+blockers immediately. For a recurring defect, identify the violated rule and minimal counterexample,
+then have the owner add a targeted regression check and fix the cause. Never cap review rounds
+to force a pass.
+
+Before accepting the verdict check for changes to sources, contract or acceptance conditions.
+Re-review fixes, counterexamples and affected dependencies. Expand when impact crosses the prior
+boundary or is uncertain, especially for permissions, shared contracts, state or persistence.
+Unrelated edits preserve applicable conclusions but never waive a required current receipt.
 
 The existing `scripts/review_snapshot.py` is an optional strict receipt tool for a concrete need to
 bind exact committed file bytes. It still captures SHA-256 and rejects changes to its captured HEAD
@@ -253,7 +251,10 @@ Apply the evidence mode agreed at [preflight](#preflight-gate). Return unsupport
 
 For a design-backed criterion, review and verification compare the rendered page and observed interactions with the same approved Penpot version or export. Record the comparison in the existing criterion evidence. If a draft changed, carry its accepted version, covered states and main design destination into the merge handoff.
 
-Evidence lands under `verification.evidence_root`, applicable baseline evidence is compared against `verification.baseline_evidence`, and every criterion is recorded as pass, fail, blocked or not verified. Each criterion needs sufficient applicable evidence, not necessarily a new execution. Record the source and conditions of reused evidence; rerun only what changed or remains unproven. Explicit acceptance requirements and safety boundaries are not relaxed.
+Record each criterion as pass, fail, blocked or not verified under `verification.evidence_root`.
+Compare applicable `verification.baseline_evidence`. For reuse, state the claim proven and
+check relevant version, dependencies, configuration, permissions, inputs, object and state.
+Recheck changed or unproven paths. Preserve explicit evidence requirements and safety boundaries.
 
 Git merge, `ready-to-merge / ready`, and long-term wiki authority merge are three separate operations. A git merge requires an explicit request; only `$hl-wiki-merge` changes long-term wiki authority.
 
