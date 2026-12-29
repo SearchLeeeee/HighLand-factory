@@ -28,7 +28,9 @@ in that checkout. Require a passing doctor including the workspace validator. Re
 
 Follow the [shared questioning policy](../hl-workflow-governance/references/socratic-questioning.md) for all user-facing questions.
 
-Resolve a unique registered Leaf from the explicit task or authorized handoff. Ask only if ambiguous. A worker checks binding and applicable recording continuity. After discussion or profile generation, start only in a new session initiated by the user. In the originating session, follow the [handoff procedure](../hl-feature-discuss/SKILL.md#handoff-prompt) and stop. Verify implementation authority before dispatching implementation.
+Resolve a unique registered Leaf from the explicit task or authorized handoff. Ask only if ambiguous. A worker checks binding and applicable recording continuity. After discussion or profile generation, start only in a new session initiated by the user. In the originating session, follow the [handoff procedure](../hl-feature-discuss/SKILL.md#handoff-prompt) and stop.
+
+The user's current explicit request to implement this Leaf satisfies the implementation check within scope, even if an earlier handoff or profile index recorded that request as outstanding at discussion time. Do not ask again because the session or phase changed. Preserve project rules, applicable grants, pauses, exclusions and pending decisions. Check any missing operation-specific permission separately.
 
 The Feature's Code AI profiles live under its feature root:
 
@@ -51,7 +53,8 @@ repair gaps locally and stop at the stated delivery boundary. No extra mode or a
 Before dispatching implementation, state one delivery objective in the main thread.
 Advance this Feature through implementation and documentation sync, fixed review,
 separated verification, acceptance and closure to recorded `ready-to-merge / ready`
-with a passing `factory gate workspace`. Keep that objective through retries and review.
+with a passing `factory gate workspace`, the delivery commit and, for worktree delivery,
+the requested [local code merge](#local-code-merge). Keep that objective through retries and review.
 
 **Decide before ending the turn.** At the first obstacle, identify and record what can
 still advance. Continue independent work and follow running jobs. If all remaining work
@@ -77,7 +80,7 @@ suffices. Follow the host API and synchronize a blocked status at the first perm
 
 `$hl-feature-discuss` may have recorded a `worktree` parallel development choice in the workbench. That decision belongs to the implementation session and never changes lifecycle values.
 
-1. Read the workbench `## Parallel development` section. If it records `worktree`, re-verify before creating anything: the Feature is still a Leaf with `code-ai-profiles / completed`, its dependencies are satisfied, no sibling it was compared against now overlaps its implementation file or contract scope, and those sibling Features are still active. If any check fails, report the change and ask whether to continue sequentially instead.
+1. Check the workbench `## Parallel development` section and the actual worktree registration. Before creating or reusing a worktree for implementation, apply [preflight](#preflight-gate) and recheck sibling activity and file and contract overlap. If parallel work is no longer safe, report the conflict and resolve the execution mode before proceeding.
 2. Confirm the code root and its owning repository: for `repo.mode: mono` the code root is `repo.code_path` inside `WORK_ROOT` and the owning repository is `WORK_ROOT` itself; for `split` it is the resolved `repo.code_external` and that directory is its own repository. The worktree isolates the code the Feature changes; wiki and feature-workspace files stay in `WORK_ROOT`.
 3. Use these paths, derived from the stable IDs and never hand-picked:
 
@@ -89,10 +92,37 @@ suffices. Follow the host API and synchronize a blocked status at the first perm
    The worktree belongs to the repository that owns the code root, but its path always sits under `WORK_ROOT/.factory/worktrees/`, so one convention covers both repository modes.
 
 4. For `mono`, the worktree path is inside the work repository, so prove it is ignored before creating it: `git -C <WORK_ROOT> check-ignore -v .factory/worktrees/<feature-id-lowercase>`. If it is not ignored, stop and tell the user to add `.factory/worktrees/` to `.gitignore`, then retry. A worktree must never be committed as a nested tree. For `split`, the path is outside the code repository, so only confirm it is not inside that repository.
-5. Create it from the owning repository, based on the branch that will receive the merge: `git -C <OWNING_REPO> worktree add <WORK_ROOT>/.factory/worktrees/<feature-id-lowercase> -b feature/<feature-id-lowercase> <repo.default_branch>`. If the branch already exists, stop and report it; do not reuse or force-create branches.
+5. Check `git -C <OWNING_REPO> worktree list --porcelain`. Reuse a dedicated worktree only when its repository, path, branch and recorded ownership match this Leaf. Stop and report mismatches, unexplained changes or competing use. Only for a new worktree with both path and branch free, run `git -C <OWNING_REPO> worktree add <WORK_ROOT>/.factory/worktrees/<feature-id-lowercase> -b feature/<feature-id-lowercase> <repo.default_branch>`. Never recreate a missing review target or force branch reuse.
 6. Report the actual worktree path to every implementation subagent as its implementation root, and keep allowed and forbidden file scopes relative to it. Lifecycle manifests, evidence and the workspace gate stay in `WORK_ROOT`; report the worktree revision and relevant diff/new files alongside the corresponding manifest and evidence in `WORK_ROOT`.
-7. Only after `ready-to-merge / ready` may you propose or execute a merge back to `repo.default_branch`. Honor an existing explicit grant for this merge. If the user left the choice open, ask once at ready. Never infer authorization from silence or exceed the requested delivery boundary. Report both branches and the resulting commit. Leave worktree and branch removal to an explicit follow-up under [worktree lifecycle](../hl-workflow-governance/references/worktree-lifecycle.md).
-8. On a blocked or abandoned worktree path, keep the worktree and branch as they are and report them; never silently delete unmerged work. A code merge into `repo.default_branch`, the `ready-to-merge / ready` lifecycle state and the long-term wiki authority merge remain three separate operations.
+
+### Local code merge
+
+For a Leaf implemented in its dedicated worktree, dispatch the delivery worker after
+`ready-to-merge / ready`, the passing workspace gate and the delivery commit.
+Skip this step for non-worktree delivery.
+
+1. Identify the accepted delivery commit from evidence. Check the local target (usually `main`)
+   with `git -C <OWNING_REPO> merge-base --is-ancestor <accepted-commit> refs/heads/<repo.default_branch>`.
+   On exit 0, report both revisions and skip the merge regardless of unrelated checkout changes.
+   Retain any outstanding verification. Only exit 1 permits proceeding. Report other errors.
+2. Check the explicit merge request against project restrictions, including
+   `workflow.merge_requires_authorization`. Reuse the user's instruction to merge this Leaf
+   from the submitted handoff. If missing, pause only the merge and report the gap.
+3. Confirm the Feature tip matches the accepted commit and introduces only reviewed work.
+   Locate and verify the checkout of `repo.default_branch`. Require both checkouts clean and idle.
+   If the histories diverged, preflight without changing the target index or working tree using
+   `git -C <OWNING_REPO> merge-tree --write-tree <target-commit> <accepted-commit>`.
+   Proceed only on exit 0.
+   On conflict or error, preserve both sides and report the diagnostic. Recheck both branches
+   and tips for drift immediately before merging the accepted commit in the target checkout.
+   Require exit 0 from the ancestry check after merging. Recheck affected behavior on divergence
+   and report both branches and revisions.
+4. On conflict, mismatch or failure, preserve the worktree and branch. Report the blocker.
+   Once resolved, resume from the observed Git state without replaying the ready transition.
+
+Keep blocked or abandoned worktrees intact. A local merge leaves the Leaf ready and
+excludes push, Wiki authority changes and
+[worktree cleanup](../hl-workflow-governance/references/worktree-lifecycle.md).
 
 ## Source Discovery
 
@@ -209,7 +239,7 @@ The main agent owns this gate even when a subagent writes the draft.
 
 Use the [independent review receipt](../hl-feature-workspace/SKILL.md#independent-review-receipt) for governed Leaves. Dispatch the first review through handoff. Rework, resumption and legacy in-flight review require an executor to reopen review in-progress via transition. Reopening acceptance rotates the round, clears prior acceptance and requires renewed review of affected changes. Never rewrite completed historical acceptance.
 
-The independent reviewer runs `review-source --feature FILE` before inspection. Review and verify the actual Feature worktree selected automatically under `.factory/worktrees/<feature-id-lowercase>` (tree root for split, `repo.code_path` inside it for mono). The digest binds its identity. Use the regular code root only without a Feature worktree. Stop on a mismatched or missing expected tree. Never merge to prepare review; merge-back requires ready status and separate authorization. Require the current `review_round`, source digest, distinct declared identities, explicit PASS and substantive findings in the same local review report. A stale receipt blocks advancement even if unaffected findings remain reusable. Reinspect the changed scope before renewing it. The coordinator checks actual independence and the decisive evidence. The optional strict snapshot below cannot replace this protocol.
+The independent reviewer runs `review-source --feature FILE` before inspection. Review and verify the actual Feature worktree selected automatically under `.factory/worktrees/<feature-id-lowercase>` (tree root for split, `repo.code_path` inside it for mono). The digest binds its identity. Use the regular code root only without a Feature worktree. Stop on a mismatched or missing expected tree. Never merge to prepare review. Require the current `review_round`, source digest, distinct declared identities, explicit PASS and substantive findings in the same local review report. A stale receipt blocks advancement even if unaffected findings remain reusable. Reinspect the changed scope before renewing it. The coordinator checks actual independence and the decisive evidence. The optional strict snapshot below cannot replace this protocol.
 
 For any code or behaviour change, run the [fixed review gate](#scope) before claiming completion.
 Give the reviewer the affected owners and files, owner-specific focus, contract, API, schema,
@@ -300,8 +330,9 @@ would change a future task's actions in the owning task root under the
 [Wiki memory rules](../hl-workflow-governance/references/wiki-memory.md#capture-at-work-time).
 After the ready transition and its passing workspace gate, apply the
 [Leaf delivery commit checkpoint](../hl-workflow-governance/references/commit-boundaries.md)
-and report the revision or concrete commit blocker. If a required criterion, transition or gate
-is outstanding, report the handoff as incomplete or blocked.
+and report the revision or concrete commit blocker. Complete the requested
+[local code merge](#local-code-merge) before reporting worktree delivery. Distinguish a ready
+Leaf from an outstanding merge. Report any unmet requirement and its blocker.
 
 ## Acceptance Checklist
 

@@ -28,6 +28,7 @@ OWNER_MANIFEST_TEMPLATE = "wiki/code-ai/_manifests/owner.yml.tmpl"
 # only while their installed bytes match the last generation.
 WORKFLOW_GUIDES = {
     "wiki/code-ai/implementation-plan-template.md",
+    "wiki/code-ai/review-agent.md",
     "wiki/feature-workspace/README.md",
     "wiki/feature-workspace/schema/feature-workspace-schema.md",
     "wiki/quick-workspace/README.md",

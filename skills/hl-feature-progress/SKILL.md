@@ -106,12 +106,9 @@ When the user asks for a next-session prompt:
 - Tell the next workflow skill to preserve split boundaries and to maintain the owning manifest.
 - If formal references are incomplete, output a blocker prompt that requests the missing authority
   instead of pretending the handoff is complete.
-- When the next skill is `hl-feature-orchestrator`, follow the same content rules as the startup
-  prompt that `$hl-feature-discuss` emits at the `code-ai-profiles / completed` boundary: workspace
-  paths, must-read documents and profiles, confirmed conclusions, deferred questions, the recorded
-  parallel development choice, the target `ready-to-merge / ready`, and the prohibitions. Carry
-  the recorded handoff commit or blocker where available. Do not infer permission to merge or
-  push from a revision or invent a second prompt format.
+- For `$hl-feature-orchestrator`, reuse the [implementation handoff prompt](../hl-feature-discuss/SKILL.md#handoff-prompt)
+  at `code-ai-profiles / completed`. On resumption, request only the remaining work within the
+  agreed scope. Include the recorded handoff commit or blocker where available.
 - Produce one fenced, copyable prompt per requested Feature.
 
 ## Language

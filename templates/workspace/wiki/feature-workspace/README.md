@@ -135,7 +135,10 @@ Initiative 的 `initial_decomposition.status` 必须是 `completed`，否则先�
 记录 `implementation-docs / completed` 并运行 `gate workspace`；通过后在同一会话自动
 调用 `$hl-feature-profile-generate`，无需用户再次确认文档、批准 profiles 阶段或另行调用。
 缺失输入、门禁失败或新发现的未决需求须先修复或解决，不得跳过；只对具体未决事项提问。
-用户限定只写文档或暂停时遵守。阶段分别登记，不额外要求用户批准。进入实施前，按 `$hl-feature-discuss` 的交接规则提供已填好项目、Leaf、授权和依据的可复制提示词，请用户新开会话粘贴。当前会话到此停止，即使已有授权也不自动转交或启动实施。
+用户限定只写文档或暂停时遵守。阶段分别登记，不额外要求用户批准。
+按 `$hl-feature-discuss` 的交接规则提供写明项目、Leaf、实施任务和依据的可复制提示词。
+当前会话到此停止，不自动转交或启动实施。用户在新会话实际发出的实施指令即为该 Leaf
+的实施请求，无需因换会话再次确认。沿用适用的决定和授权，遵守明确限制及专项权限要求。
 
 ### 5. 实现、review、验收
 
@@ -143,9 +146,8 @@ Initiative 的 `initial_decomposition.status` 必须是 `completed`，否则先�
 主会话遵守专职编排边界。实现期间发现新的业务
 需求时，停止受影响工作并回到范围分类，不得用代码 TODO 代替正式 Feature。
 
-进入实现环境时，把目标设为「推进到 `ready-to-merge/ready`」，而不是「写完代码」；
-整个实现、review、验收过程保持同一个目标，只在状态真正改变时更新，达到 ready 后
-才算完成。讨论阶段记录了 worktree 选择时，本阶段在其隔离环境中实现。
+实现、review 和验收共用一个交付目标。推进至 `ready-to-merge/ready`，工作区门禁通过后
+完成交付提交。使用专属 worktree 开发时，继续按下文「隔离开发」完成本地代码合回。
 
 实现完成后依次经过独立 review 和分离验收。只有顶层 `acceptance.passed` 为布尔值
 `true`、验收证据存在，且 `closure:` 记录完整，Feature 才能进入 `ready-to-merge`。
@@ -216,12 +218,12 @@ Feature 一个 worktree）。真正约束并发的是依赖、实际文件范围
 
 当存在可并行的 Leaf Feature 时，先核对已有开发方式选择的授权范围和当前适用条件；
 可以沿用时说明来源，否则询问共用工作区顺序推进或独立 git worktree。讨论阶段只记录
-选择，不创建 worktree。
+选择，不创建 worktree。已有专属 worktree 时，交接其路径和分支，实施前核对归属。
 
 选择 worktree 时：
 
 - 实现阶段在 `<WORK_ROOT>/.factory/worktrees/<feature-id 小写>`（例如
-  `.factory/worktrees/i001-f01`）创建 worktree，分支名为
+  `.factory/worktrees/i001-f01`）创建或复用已核实的专属 worktree，分支名为
   `feature/<feature-id 小写>`，从将接收合并的分支 `repo.default_branch` 建立。代码
   仓库归属按 `repo.mode` 确定：`mono` 时代码根是 `WORK_ROOT` 内的
   `repo.code_path`，归属仓库就是 `WORK_ROOT`；`split` 时代码根是解析后的
@@ -231,11 +233,12 @@ Feature 一个 worktree）。真正约束并发的是依赖、实际文件范围
   下该路径在代码仓库之外，只需确认它不在代码仓库内。
 - worktree 隔离的是代码。Feature manifest、证据、工作区 gate 仍然在 `WORK_ROOT`，
   生命周期状态只有一个来源。
-- 在 Feature 达到 `ready-to-merge/ready` 之前，不得提出、执行或删除「把 worktree
-  合回 `repo.default_branch`」的操作；达到 ready 之后再单独询问用户是否合回。
-  `workflow.merge_requires_authorization` 为 true 时，没有明确答复即视为不合回。
-- 代码合回、`ready-to-merge/ready` 生命周期、长期 Wiki 权威切换始终是三件独立的
-  操作。
+- 使用专属 worktree 开发时，在实施提示词中写明将本 Leaf 验收通过的代码合回代码仓库的
+  本地 `repo.default_branch`（通常为 `main`）。按项目规则核对用户实际发出的指令及限制。
+  指令已明确要求本次合回时，无需再次询问。
+- 仅在 `ready-to-merge/ready`、工作区门禁通过且交付提交完成后，按
+  `$hl-feature-orchestrator` 的本地代码合回步骤执行并验证。缺少适用授权时暂停合回并说明原因。
+  合回后 Leaf 保持 ready，不推送、不合并长期 Wiki。
 
 ## 维护剩余工作
 

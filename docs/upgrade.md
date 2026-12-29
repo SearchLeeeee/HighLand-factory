@@ -68,6 +68,11 @@ and remove any fixed five-field rule.
 Updating `code-ai/implementation-plan-template.md` leaves existing Feature plans intact. Carry
 applicable changes into the current plan at its next handoff.
 
+In both workspace layouts, upgrade refreshes `code-ai/review-agent.md` and
+`feature-workspace/README.md` only when their contents match the recorded factory hashes.
+Edited or untracked copies retain their project rules. The updated guides defer local worktree
+merge-back to Leaf delivery and honor an explicit merge request in the user's implementation prompt.
+
 Classification:
 
 | Action | Meaning | Safe? |
