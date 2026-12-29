@@ -59,8 +59,8 @@ Record discussion, specification and routing completion at the existing boundari
 At discussion wrap-up in either mode, derive the acceptance scope, required test cases and observable pass/fail criteria from confirmed requirements, existing system behavior and project constraints. Incorporate any acceptance requirements the user has already stated. If a check exposes a material unresolved product requirement, resolve or explicitly defer that requirement before closing the discussion.
 
 - Classify visual/interaction impact when deriving the criteria. When in scope, require persistent evidence tied to the tested build, route/state, and viewport. When not applicable, record why.
-- For required criteria that depend on an external source, check available evidence for the required sample, window and inputs. Use an existing authorized read-only probe when evidence is insufficient and the probe can resolve the question. Record a concrete passing scenario, any acceptable substitute evidence and what remains unverified without a real sample. Resolve a material ambiguity at the existing discussion boundary.
-- For those scenarios, [group foreseeable permission questions](../hl-workflow-governance/references/execution-preparation.md#group-foreseeable-permission-questions). Identify which gaps and conditional steps can be decided together now and which require later evidence. In discussion-only scope, flag future needs without seeking execution authority.
+- For external dependencies or uncertain outcomes, [check acceptance feasibility](../hl-workflow-governance/references/execution-preparation.md#check-acceptance-feasibility). Resolve material choices about evidence and uncontrollable events at this boundary. Record the passing scenario, permitted alternatives and remaining gaps with the criterion.
+- [Group foreseeable permission questions](../hl-workflow-governance/references/execution-preparation.md#group-foreseeable-permission-questions). In discussion-only scope, flag future needs without seeking execution authority.
 
 ### Workbench save timing
 
@@ -173,5 +173,5 @@ Fill in actual values from the validated package and conversation. Leave no plac
 
 - Include `$hl-feature-orchestrator` followed by the full registered Leaf ID, project name, work root, code and Feature paths, objective and dependencies.
 - Summarize implementation and acceptance permissions with their sources, exclusions, stop conditions and any stage or single-use limits. Distinguish grants, refusals, requests awaiting a reply and questions not yet asked. If implementation authority is missing, explicitly require authorization before starting. Never infer permission to merge or push.
-- Cite the handoff revision or documented exception, workspace gate result and paths to the manifest, workbench, owning specifications, acceptance criteria and profile index. Summarize confirmed decisions, deferred questions, parallel development choice and the authorized target up to `ready-to-merge / ready`.
+- Cite the revision or documented exception, workspace gate result and paths to the manifest, workbench, owning specifications, criteria and profile index. Include decisions, deferred questions, parallel development choice and authorized target up to `ready-to-merge / ready`. For uncertain criteria give the first unresolved prerequisite and what to check before committing to that path.
 - Preserve any authorized recording using the [handoff procedure](../hl-workflow-governance/references/execution-preparation.md), including its first-line marker.

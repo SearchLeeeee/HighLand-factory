@@ -244,6 +244,9 @@ def test_upgrade_refreshes_legacy_code_ai_rules_and_preserves_customizations(tmp
     blocks = Path("wiki/code-ai/_blocks")
     index_path = blocks / "README.md"
     index = work / index_path
+    plan_path = Path("wiki/code-ai/implementation-plan-template.md")
+    current_plan = (util.TEMPLATE_ROOT / plan_path).read_bytes()
+    assert (work / plan_path).read_bytes() == current_plan
     legacy = {
         Path("AGENTS.md"): (work / "AGENTS.md").read_text(encoding="utf-8").replace(
             "本地提交本次任务范围内的改动，无需另行授权", "提交已授权的改动"
@@ -252,6 +255,7 @@ def test_upgrade_refreshes_legacy_code_ai_rules_and_preserves_customizations(tmp
         blocks / "coding-discipline.md": "# 编码纪律\n\n记录每一次动作与原因。\n",
         blocks / "commit-granularity.md": "# 提交粒度\n\n提交前取得用户授权。\n",
         blocks / "review-gate.md": "# 评审门\n\n未授权提交仍可评审。\n",
+        plan_path: "# 旧版实施计划模板\n",
         index_path: index.read_text(encoding="utf-8").replace("源码注释与交接记录的写法", "五字段记录头与维护时机"),
     }
     state = config.load_state(work)
@@ -272,10 +276,30 @@ def test_upgrade_refreshes_legacy_code_ai_rules_and_preserves_customizations(tmp
         assert "无需另行授权" in content
         assert "推送" in content and "单独授权" in content
     assert "可识别的未提交内容可以直接评审与验证" in (work / blocks / "review-gate.md").read_text(encoding="utf-8")
+    assert (work / plan_path).read_bytes() == current_plan
+    assert config.load_state(work)["generated_files"][plan_path.as_posix()] == util.sha256_file(work / plan_path)
     assert index.read_text(encoding="utf-8") == custom_index
     assert not list((work / blocks).glob("*.tmpl"))
     gate = run("gate", "all", "--work", str(work))
     assert gate.returncode == 0, gate.stdout + gate.stderr
+
+
+@pytest.mark.parametrize("tracked", [True, False])
+def test_upgrade_preserves_edited_or_untracked_plan_template(tmp_path: Path, tracked: bool) -> None:
+    cfg = default_config()
+    cfg["repo"]["wiki_path"] = "handbook"
+    layout = build_layout(tmp_path, cfg)
+    path = layout.code_ai / "implementation-plan-template.md"
+    rel = path.relative_to(tmp_path).as_posix()
+    hashes = {rel: util.sha256_text("Previous factory copy\n")} if tracked else {}
+    config.save_state(tmp_path, {"generated_files": hashes})
+    custom = "Project-specific acceptance conditions\n"
+    util.write_text(path, custom)
+    renderer = Renderer(tmp_path, cfg, layout)
+    plan = renderer.plan_upgrade()
+    assert next(item.action for item in plan.files if item.rel == rel) == "skip"
+    assert rel not in renderer.apply(plan)
+    assert path.read_text(encoding="utf-8") == custom
 
 
 def test_init_with_custom_wiki_path(tmp_path: Path) -> None:

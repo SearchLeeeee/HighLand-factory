@@ -60,10 +60,13 @@ another tool manages your agent skill roots (for example a central skill manager
 run the script with `-NoSkills` / `--no-skills` and register `<factory>/skills` there
 instead.
 
-The Code AI maintenance, coding discipline and block index templates keep their installed Markdown
-paths. Upgrade refreshes copies whose contents match the hashes recorded by the factory. If the
-preview reports a customized or untracked copy of these rules, reconcile it with the new template
-before resuming Code AI, keeping project-specific guidance and removing any fixed five-field rule.
+The Code AI maintenance, coding discipline, block index and implementation plan templates keep
+their installed Markdown paths. Upgrade refreshes copies whose contents match the hashes
+recorded by the factory. If the preview reports a customized or untracked copy of these rules,
+reconcile it with the new template before resuming Code AI. Keep project-specific guidance
+and remove any fixed five-field rule.
+Updating `code-ai/implementation-plan-template.md` leaves existing Feature plans intact. Carry
+applicable changes into the current plan at its next handoff.
 
 Classification:
 

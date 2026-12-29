@@ -446,6 +446,21 @@ def test_handoff_missing_evidence_and_interrupted_replace(fw, workspace):
     assert path.read_bytes() == original
 
 
+def test_summary_recovers_committed_handoff_after_lost_receipt(fw, workspace):
+    registry, path = workspace
+    command = handoff_command(fw, workspace)
+    with patch.object(fw, "task_summary", side_effect=OSError("receipt unavailable")):
+        assert fw.main(command) == 1
+
+    # A failed response can follow a successful write. Read the persisted verdict first.
+    persisted = path.read_bytes()
+    receipt = fw.task_summary(registry, "I007-F01")
+    assert (receipt["phase"], receipt["state"], receipt["acceptance"]) == ("ready-to-merge", "ready", True)
+    assert receipt["digest"] != command[command.index("--expected-digest") + 1]
+    assert fw.main(command) == 1
+    assert path.read_bytes() == persisted
+
+
 def test_handoff_requires_prior_evidence(fw, workspace):
     registry, path = workspace
     feature = fw.load_yaml(path)
@@ -585,6 +600,29 @@ def test_review_round_restart_and_source_drift(fw, review_case):
     source.write_text("version=3", encoding="utf-8")
     with pytest.raises(ValueError, match="stale review"):
         fw.apply_transition(path, state="completed", registry_path=registry)
+
+
+def test_resuming_blocked_acceptance_invalidates_old_verdicts(fw, review_case):
+    registry, path, _, write_report, advance = review_case
+    write_report()
+    assert advance() == 0
+    owner = {"skill": "hl-feature-orchestrator"}
+    blocked = fw.apply_transition(path, state="blocked", registry_path=registry, next_action=owner)
+    receipt = fw.task_summary(registry, blocked["id"])
+    assert (receipt["phase"], receipt["state"]) == ("acceptance", "blocked")
+    with pytest.raises(ValueError, match="resume"):
+        fw.apply_transition(path, state="completed", registry_path=registry)
+
+    resumed = fw.apply_transition(path, state="in-progress", registry_path=registry, next_action=owner)
+    assert resumed["phase"] == "acceptance"
+    assert resumed["review_round"] != blocked["review_round"]
+    assert fw.task_summary(registry, resumed["id"])["acceptance"] is None
+    with pytest.raises(ValueError, match="stale review"):
+        fw.apply_transition(path, state="completed", registry_path=registry)
+    write_report(**fw.review_source(path, resumed))
+    completed = fw.apply_transition(path, state="completed", registry_path=registry)
+    assert fw.main(handoff_command(fw, (registry, path))) == 1
+    assert fw.load_yaml(path) == completed
 
 
 @pytest.mark.parametrize("mode", ["mono", "split"])

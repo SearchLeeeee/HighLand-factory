@@ -1,12 +1,30 @@
 # Execution Preparation And Handoff
 
-This is the shared operating procedure for preparing and reusing execution prerequisites.
-It adds no lifecycle state, configuration switch, approval, environment service or standalone
-report. Apply only the parts needed by the current plan and acceptance contract; documentation-only
-work does not need an application runtime. Project facts come from the workflow profile, local
-configuration, dependency/build inputs and formal task sources, never from this reference.
-Existing project and enabled-pack service lifecycle rules still own start/stop operations; this
-procedure does not introduce another runtime manager or widen their authorization.
+Apply only sections needed by the current plan and criteria. Use project facts from the
+workflow profile, local configuration, build inputs and formal task sources. Keep existing
+authorizations and project/pack service controls. Use existing plans and handoffs, with no
+new gate or report. Documentation-only work needs no application runtime.
+
+## Check Acceptance Feasibility
+
+At discussion wrap-up, start with the least certain outcome. Track gaps by concrete passing
+scenario until the owning document assigns a stable criterion ID. Use that ID thereafter.
+At implementation entry use the formal criteria and recheck only open or changed assumptions.
+
+1. Identify the object, sample, window and inputs. Check who can trigger the operation,
+   which deployed version and client support it, and where the linked result should appear.
+   Flag missing functionality and user-only actions early. Service health alone proves neither.
+2. Use existing evidence, then the smallest authorized read-only check that resolves a gap.
+   Do not consume a one-use sample or perform a real write during discovery. Distinguish
+   prerequisites already available from capability the implementation must add.
+3. If success depends on an event nobody can force, decide the evidence path before waiting.
+   Historical replay shows behavior on those inputs. A controlled trigger can prove a branch.
+   Neither proves a new live event, and mocks alone cannot establish a real integration.
+4. State when to stop, which substitute is permitted and what would remain unverified.
+   Use an authorized fallback when its conditions hold. Resolve material ambiguity early.
+   Changing a criterion or deferring a required check needs user agreement and updated
+   formal criteria before claiming completion. Otherwise keep the gap open and continue
+   independent work.
 
 ## Prepare Once For The Required Path
 
@@ -32,32 +50,29 @@ Before an expensive install, build or acceptance run:
    prerequisites and reuse limits. Include only facts the next role needs; omit inapplicable parts.
    No extra inventory, receipt, hash layer or mandatory preparation file is required.
 
-Tool discovery or health proves readiness to attempt a path, not successful business acceptance.
+Readiness checks never establish business acceptance.
 Keep machine-private paths, endpoints, credentials and raw sensitive logs in the project's ignored
 local configuration or permitted private handoff. Persist only allowed references and synthetic
 evidence in versioned task documents.
 
 ### Group Foreseeable Permission Questions
 
-During planning the preparer checks dependencies, samples, services and resource conflicts
-through acceptance using only permitted evidence and checks. Reuse explicit, valid decisions
-within scope. Never extend one Leaf's permission to another. Skip questions if none are needed.
+The preparer checks permitted evidence through acceptance, including discussion and earlier
+handoffs. Reuse valid grants within scope, never across Leaves. In the plan or handoff
+distinguish unasked, pending, refused and granted items with source, scope, expiry and
+remaining budget. Do not repeat pending or refused requests.
 
-Give the coordinator related gaps the user can decide together in one itemized request.
-Include all unasked items the user can decide now in the first request, even those identified
-in discussion or older handoffs. Never repeat requests awaiting a reply or already refused.
-List a shared dependency once across roles or Leaves in the requested scope, naming the tasks,
-environments and shared limits. Include any read-only probe needing consent alongside foreseeable
-options for missing samples or services, resource conflicts, limited retries, retention and cleanup.
-State each trigger, target, effect and limit. Recommend the smallest sufficient set. Let the
-user accept it, modify items or decline them individually in one reply. Keep unrelated requests,
-mandatory per-action confirmations and host command reviews separate.
+If needed, give the coordinator one itemized request covering all related decisions possible
+now. List each shared dependency once with affected tasks, environments and shared limits.
+Include probes needing consent, deployment, data transfer, costs and foreseeable options for
+missing samples or services, resource conflicts, limited retries, retention and cleanup.
+Give each trigger, target, effect and limit. Recommend the minimum and allow individual
+changes or refusals in one reply. Keep unrelated requests, mandatory per-action confirmations
+and host command reviews separate.
 
-In the existing plan or handoff, distinguish unasked gaps from requests awaiting a reply.
-Carry decisions, sources, scope, expiry and remaining budget. Follow up only on newly actionable
-gaps or the specific part of a decision affected by changed conditions. Act only within valid
-permission and when applicable triggers are met. Stop affected actions on expiry or budget
-exhaustion. Continue independent work.
+Ask again only for newly actionable gaps or changed scope. Check triggers and current
+authority before acting. On revocation, expiry or budget exhaustion stop the affected
+actions. Continue independent work.
 
 ## Reuse At The Appropriate Level
 
@@ -81,8 +96,9 @@ automatic teardown trigger. Transfer management ownership explicitly when it cha
 survived an interruption before continuing. Stop only confirmed task-owned resources when their
 last required consumer has finished, respecting the existing retention and cleanup policy.
 
-Invalidate the affected preparation or result when its actual inputs or conditions change. A
-small change is not a reason to discard an unrelated working toolchain or every previous result.
+For each reused result, cite the criterion covered and why source, dependencies, permissions,
+configuration, object and state still apply. Recheck changed conditions and dependent paths.
+Keep unaffected results. Never reuse a stale verdict or skip a required fresh check.
 
 ## Overlap Preparation, Preserve Judgement Order
 
@@ -105,16 +121,33 @@ affected work. Independent review and separated verification remain independent 
 
 ## Hand Off The Delta And Remaining Work
 
-Use the existing role-specific handoff, with references rather than a second report or copied
-transcript. Supply the identified source/plan and relevant changes; the actual commands, exits,
-evidence and conditions of reusable results; available resources and cleanup responsibility; and
-the remaining required checks or blockers. Reuse current reading notes and formal sources, then
-inspect the changed, uncertain or decision-relevant parts. A summary alone is not evidence.
+Make one role handoff sufficient without the prior chat. Cite the current plan, source and
+changes, actual commands, exit codes, evidence, reusable resources and cleanup owner.
+State the critical conditions directly with their source sections, including required
+object, artifact, session or sequence continuity. Separate confirmed constraints from proposals.
+Link each relied-on result to its actual scope, source/run/version, reuse conditions and
+continuation entry. Use allowed local references for private locations. Treat lost access,
+unproven claims and missing checks as gaps. Give the next action and its prerequisites.
 
-Dispatch the next permitted role as soon as its required inputs are ready. Do not hold it for
-cosmetic restatement, duplicate source inventory or a new narrative of unchanged history. Material
-documentation sync, required gates and source stability still govern that boundary. Re-review and
-re-verify affected findings and their dependent paths after repairs, preserving valid results.
+Dispatch the next permitted role when inputs, documentation, source stability and gates allow.
+Use current reading notes to locate changed or uncertain parts. The receiver checks decisive
+claims against manifests, contracts and original evidence. The coordinator retains cross-step
+conditions. No acknowledgement turn, repeated inventory or duplicate report is needed.
+After repair, re-review and re-verify affected findings and their dependent paths.
+
+## Resume On Changed Conditions
+
+Before pausing, save the phase, last verified result, outstanding checks, blocker, applicable
+permissions and exact event that permits the next action in the existing handoff.
+On return, compare the persisted summary and handoff with new input or receipts first.
+
+- An unchanged automatic wake needs no redispatch, probe or reminder. If the user asks to
+  continue and the condition may have changed, perform the smallest permitted check for it.
+- Reconcile affected versions, authority, surviving resources, ownership and prior outcomes.
+  Resume only work unlocked by the change. Preserve pending decisions and valid evidence.
+- Keep a capable owner for continuing work. After a phase change, supply only the necessary
+  roles with the compact handoff. Confirm the previous writer has stopped before transferring
+  ownership. Avoid waking idle roles just to restore history.
 
 ## Cross-Session Continuity
 
@@ -164,25 +197,8 @@ finishes its outstanding evidence and runs `factory debug flow seal` for that ID
 or same-workflow handoff is not final closure. Drop the recording coordinates at the
 workflow boundary; a handoff suggesting a separate next task carries no debug marker.
 
-Make the existing handoff sufficient without the prior chat. Carry the current task/next action,
-formal authority paths and the few critical conditions that must survive the handoff, including
-linked same-object, artifact, session or sequence requirements where applicable. State those
-conditions directly with their source sections; a long must-read list alone does not preserve
-them. Separate confirmed constraints from proposals, deferred questions and unresolved gaps.
-
-For evidence the next step will rely on or continue, cite the actual record and what it proves,
-its relevant source/run/object/version identity, reuse conditions and continuation entry point.
-Use the existing evidence record and allowed local-configuration references to locate the required
-state, artifact or client. Do not rely solely on a transient path or prior chat. Keep private
-connection details outside versioned documents. State missing/unavailable entries as gaps rather
-than assuming the environment or original scenario survives. Omit predecessor evidence when none
-is needed; never invent a passing result to fill the handoff.
-
-List required checks not yet executed, not proven or blocked, and what remains to establish them.
-The receiver reconciles the critical conditions and claimed evidence with current manifests,
-contracts and sources as part of its normal work. Successful file reads are not semantic acceptance;
-the coordinator retains the cross-step conditions even when a reader surveys their source files.
-This needs no separate acknowledgement turn, checklist document or repeated user confirmation.
+Carry the [existing handoff](#hand-off-the-delta-and-remaining-work) across sessions even
+when debug is off. [Resume only affected work](#resume-on-changed-conditions).
 
 ## Evidence Source Changes
 
@@ -210,14 +226,14 @@ source registry, hash requirement or extra report.
 
 ## Diagnose Waiting Instead Of Repeating Work
 
-Prefer completion notifications or a bounded wait that wakes on a result. When those are absent,
-poll the existing task at a reasonable interval using its last known phase/output; do not launch
-a second install, build or service just because the first is slow. Keep user updates meaningful.
+Prefer completion notifications or a bounded wait that wakes on a result. Otherwise check
+the existing task at intervals appropriate to its phase and expected duration. Preserve
+project/tool timeouts. Never duplicate a running task or extend a wait without progress.
+Requested wait duration does not measure idle time. A timeout cannot establish success.
 
-At a stall or failure, identify the running process/phase, last output and concrete cause before
-retrying: incompatible tool, access/approval, lock, download, unavailable service, test fixture or
-product defect. A retry needs a changed prerequisite or an explicit bounded diagnostic purpose;
-an unchanged failed command is not a repair. Preserve failure facts, distinguish environment
-failures from code failures and continue independent work. Use applicable project/tool timeouts;
-do not repeatedly extend a hung task without evidence of progress. Never count a wait's requested
-duration as measured idle time or treat a timeout as a passing check.
+For a write with an uncertain outcome, look up the original request ID and receipt before
+retrying. If the effect remains unknown, stop that path until duplication can be ruled out.
+At a stall, preserve the last output and distinguish environment, access and fixture failures
+from product defects. Retry only after a relevant change or for a distinct, bounded diagnostic
+purpose within authorization. If inputs, failure and hypothesis are unchanged, identify what
+would change the result and continue independent work.

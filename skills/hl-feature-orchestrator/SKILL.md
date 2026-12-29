@@ -9,6 +9,9 @@ Apply `skills/hl-workflow-governance/SKILL.md` (Implementation authority). Durin
 
 ## Step 0 — Load factory context
 
+For an automatic continuation, first apply the [goal decision](#goal) before repeating
+entry work. Perform the startup checks once per target.
+
 Use `factory_root` from the work repo's `.factory/local.yaml` to read the
 [shared startup procedure](../../docs/skill-contract.md#3-skill-step-0-mandatory-preamble)
 in that checkout. Require a passing doctor including the workspace validator. Read these project settings:
@@ -45,14 +48,30 @@ repair gaps locally and stop at the stated delivery boundary. No extra mode or a
 
 ## Goal
 
-Entering this skill means entering the code implementation environment, so set one session goal before dispatching any implementation subagent. Use the platform's goal mechanism when it provides one; otherwise state the objective as the first main-thread statement and keep it there. A todo list or a subagent task list is not a substitute for the goal.
+Before dispatching implementation, state one delivery objective in the main thread.
+Advance this Feature through implementation and documentation sync, fixed review,
+separated verification, acceptance and closure to recorded `ready-to-merge / ready`
+with a passing `factory gate workspace`. Keep that objective through retries and review.
 
-- The objective is to advance this Feature to `ready-to-merge / ready`: implementation and documentation sync, fixed review, separated verification and acceptance all pass, the closure gate is satisfied, and the `ready-to-merge / ready` transition is recorded with a passing `factory gate workspace`.
-- Write the objective that way. Do not set it as "write the code" or "finish the subagent tasks"; those are means, not the completion boundary.
-- Keep one continuous goal for the whole session. Subagent completions, partial results, retries, ordinary test failures and review iterations are internal events, not goal changes.
-- Update the existing goal state once when new evidence changes the status. Do not create a second goal, do not repeat a completed handoff, and do not declare the goal handed off while continuing to execute it.
-- Emit one final handoff only when the workflow is complete, blocked, or needs a real user decision or authorization.
-- Never mark the goal complete before the `ready-to-merge / ready` transition is recorded and the workspace gate passes.
+**Decide before ending the turn.** At the first obstacle, identify and record what can
+still advance. Continue independent work and follow running jobs. If all remaining work
+requires user input or external change, save the [resume point](../hl-workflow-governance/references/execution-preparation.md#resume-on-changed-conditions)
+and give one handoff with progress, the gap and the event needed. Apply [Feature transitions](#lifecycle-transitions)
+only under workspace rules and authority, independently of any host status. Report failed
+writes and actual persisted state. Answer direct questions and act on new evidence.
+
+**Host goals are optional.** Use an existing applicable goal. Create one only on explicit
+user, system or developer request when the host permits it. Otherwise the stated objective
+suffices. Follow the host API and synchronize a blocked status at the first permitted turn.
+
+- Codex requires the same impasse for at least three consecutive goal turns including
+  the original turn, with no meaningful work possible. Set `blocked` as soon as eligible.
+  Until then never claim or write that host status early or manufacture continuations.
+- On unchanged automatic continuations, only check that the same obstacle persists from
+  available context and perform any due status update. No probing, redispatch or reminders.
+- Only the user or system can resume a host goal. Count again from the resumed turn.
+  Pause only on explicit user request, report the returned status and stop. Mark complete
+  only when the full objective is achieved and no required work remains.
 
 ## Worktree Mode (parallel development)
 
@@ -72,7 +91,7 @@ Entering this skill means entering the code implementation environment, so set o
 4. For `mono`, the worktree path is inside the work repository, so prove it is ignored before creating it: `git -C <WORK_ROOT> check-ignore -v .factory/worktrees/<feature-id-lowercase>`. If it is not ignored, stop and tell the user to add `.factory/worktrees/` to `.gitignore`, then retry. A worktree must never be committed as a nested tree. For `split`, the path is outside the code repository, so only confirm it is not inside that repository.
 5. Create it from the owning repository, based on the branch that will receive the merge: `git -C <OWNING_REPO> worktree add <WORK_ROOT>/.factory/worktrees/<feature-id-lowercase> -b feature/<feature-id-lowercase> <repo.default_branch>`. If the branch already exists, stop and report it; do not reuse or force-create branches.
 6. Report the actual worktree path to every implementation subagent as its implementation root, and keep allowed and forbidden file scopes relative to it. Lifecycle manifests, evidence and the workspace gate stay in `WORK_ROOT`; report the worktree revision and relevant diff/new files alongside the corresponding manifest and evidence in `WORK_ROOT`.
-7. A worktree merge back to `repo.default_branch` is a separate operation that is offered only after the Feature reaches `ready-to-merge / ready`. Before that point, do not propose it, do not merge, and do not delete the branch. When the Feature is ready, ask the user explicitly whether to merge the worktree back; perform it only with that authorization, and when `workflow.merge_requires_authorization` is true treat an absent answer as no. Report the branch, the target branch and the resulting commit, and leave removing the worktree and branch to an explicit follow-up under `$hl-workflow-governance`'s `references/worktree-lifecycle.md`; that follow-up never silently deletes unmerged work.
+7. Only after `ready-to-merge / ready` may you propose or execute a merge back to `repo.default_branch`. Honor an existing explicit grant for this merge. If the user left the choice open, ask once at ready. Never infer authorization from silence or exceed the requested delivery boundary. Report both branches and the resulting commit. Leave worktree and branch removal to an explicit follow-up under [worktree lifecycle](../hl-workflow-governance/references/worktree-lifecycle.md).
 8. On a blocked or abandoned worktree path, keep the worktree and branch as they are and report them; never silently delete unmerged work. A code merge into `repo.default_branch`, the `ready-to-merge / ready` lifecycle state and the long-term wiki authority merge remain three separate operations.
 
 ## Source Discovery
@@ -81,43 +100,31 @@ A discovery worker resolves the Leaf, owner map and relevant role entries from `
 
 ## Preflight Gate
 
-Before dispatching:
+Before first implementation dispatch, or for changed conditions on resumption:
 
 - Resolve the owning `feature.yaml`; reject Initiatives and non-Leaf containers.
-- Require phase `code-ai-profiles` completed, a passing Scope Gate, no blocking child, and satisfied dependencies.
+- Require `code-ai-profiles / completed` for first entry, a passing Scope Gate, no blocking child and satisfied dependencies. Resume from the persisted phase without replaying earlier transitions.
 - Confirm the owner ids used by the profiles exist in the profile owners table and assigned implementation paths and contracts are independent. Owner IDs identify responsibility, not exclusion: sharing an owner ID alone does not require sequential work. Independent worktrees may modify independent implementation paths and contracts; coordinate shared work-root files and Git merge/index operations as necessary.
 - Treat `wave` as a scheduling hint only; real parallelism requires satisfied dependencies and non-overlapping implementation file and contract scope, and it is not capped by a configured number.
-- Workers consult relevant authority and check current dependencies, not an exhaustive startup bundle.
-- Check required external-client access early enough to resolve preparation before its acceptance
-  step. Prefer an existing compatible native client and synthetic endpoint; verify tool discovery
-  or the smallest permitted read-only operation. Do not require a particular desktop application,
-  GUI setup or client brand, and do not present an HTTP replay as native-client acceptance.
-- Reuse the project's existing toolchain, caches, maintained synthetic test entry points and a
-  healthy runtime whose ownership and configuration are known. Prepare missing prerequisites
-  once; keep required data/state/process isolation and independent review/verification roles.
-  Stable reusable harness code belongs in the project's maintained tests or operator tools;
-  sensitive configuration, data and raw logs remain within the configured security boundary.
+- Assign one existing worker to prepare and clean up. Before expensive work, have them
+  [check acceptance feasibility](../hl-workflow-governance/references/execution-preparation.md#check-acceptance-feasibility)
+  against the actual sample, running version, required client and triggering action. Use the
+  smallest permitted probe. Prefer a compatible native client and synthetic endpoint for
+  preparation. Require a particular desktop application, GUI setup or client brand only
+  when the criterion specifies it. HTTP replay cannot establish native-client acceptance.
+- For direct requests and legacy handoffs too,
+  [group foreseeable permission questions](../hl-workflow-governance/references/execution-preparation.md#group-foreseeable-permission-questions)
+  through acceptance. Workers send gaps to the coordinator for one itemized request. Reuse
+  valid grants, revisit only new or changed needs and continue independent work.
+- Reuse suitable tools, entry points and healthy resources with known ownership. Keep reusable
+  harnesses in project tests or operator tools and private material inside its security boundary.
+  Safe preparation can overlap implementation and review. Review requires stable sources,
+  and final acceptance waits for review to pass.
 
-Use `<FACTORY_ROOT>/skills/hl-workflow-governance/references/execution-preparation.md` for this
-preparation and each role handoff. Assign one preparer and cleanup owner in the existing plan;
-check the required tool, temporary path and client before expensive work, only when relevant.
-Carry already working entry points and their reuse conditions forward instead of rediscovering
-them per worker. Safe verification preparation may overlap implementation/review; formal review
-waits for stable sources and final acceptance waits for the required review to pass.
-
-At startup or resumption, including direct requests and legacy handoffs, have that preparer
-[group foreseeable permission questions](../hl-workflow-governance/references/execution-preparation.md#group-foreseeable-permission-questions)
-through acceptance. Reuse explicit grants only while applicable. Workers report gaps to the
-coordinator, who sends one itemized request if needed and follows up only on new or changed
-needs. Continue independent work while awaiting decisions.
-
-At session or role handoff, apply the same reference's continuity rules: retain the critical
-conditions in the coordinator's judgement, not just a reader's file list; pass actual evidence
-scope, continuation references and unverified work. If a selected source is replaced or recreated,
-record old/new provenance, lost/preserved continuity and affected rows in the existing plan and
-acceptance evidence. Recheck only the affected claims; never label capability in a new scenario
-as continuation of the original chain without the required evidence. No acknowledgement turn or
-additional approval is required for a source change within the existing authorized scope.
+At each handoff use the [delta and remaining work](../hl-workflow-governance/references/execution-preparation.md#hand-off-the-delta-and-remaining-work).
+The coordinator must judge evidence scope and continuity. If a source changes, apply the shared
+[source change rules](../hl-workflow-governance/references/execution-preparation.md#evidence-source-changes).
+A recreated scenario alone cannot establish continuity.
 
 ## Main Agent Responsibilities
 
@@ -169,29 +176,18 @@ Send one assignment per independent scope. Include objective, owner, allowed and
 
 ## Monitoring and Stall Handling
 
-Check progress at declared checkpoints, after validation commands, when dependencies complete, and when the main thread resumes.
+Use completion signals at planned milestones, integration points and high-risk changes.
+Handle material deviations immediately. Check existing messages, outputs and evidence first.
+Only when an expected result is overdue with no visible progress, ask once for the last
+completed step, blocker and next action. Never interrupt visible progress for status alone.
 
-Check first by reading available artifacts, messages, diffs or declared outputs. Do not interrupt an agent that shows visible progress.
-
-Prefer completion notifications or a bounded result-aware wait over repeated fixed sleeps. If
-polling is necessary, follow the existing task and its last known phase; do not start duplicate
-builds, installs or environments. Apply the shared preparation reference's stall diagnosis before
-retrying a failed command. A resource blocker alone is not a reason to replace a capable worker.
-
-If no progress is visible, ask for a short status:
-
-```text
-Status check: I see no recent artifact or handoff. Are you working, blocked, waiting for approval, or uncertain about scope? Reply with current state, last completed step, blocker if any, and next intended action.
-```
-
-For an environment or approval blocker, keep the capable worker and usable output while the
-designated preparer resolves the missing prerequisite. Replace a worker only when it is inactive,
-repeatedly off-scope or unable to proceed after targeted clarification or repair. Stop its active
-work first, summarize the failure mode and pass the approved scope, blockers and usable partial
-output to the replacement. Re-plan only the affected work before editing, rather than repeating
-the entire survey and preparation.
-
-Never let two agents edit overlapping files at once. On handoff, state clearly that the previous subagent is no longer the active owner.
+[Diagnose waiting or failure](../hl-workflow-governance/references/execution-preparation.md#diagnose-waiting-instead-of-repeating-work)
+before retrying. Resolve uncertain writes by original receipt or persisted state first.
+Use the [goal decision](#goal) when a prerequisite is missing. Keep capable owners while
+the preparer resolves resource gaps. Replace only inactive, repeatedly off-scope or still
+blocked workers after targeted repair or clarification. Stop prior writes and transfer
+ownership explicitly, with approved scope, blockers and usable output. Never allow concurrent
+writes to overlapping files. Replan only affected work.
 
 ## Documentation and Contract Gate
 
@@ -253,7 +249,7 @@ Blocker findings must be fixed and re-reviewed. High-severity findings should be
 
 When `workflow.verification_separate` is on, verification runs in a session separate from implementation, and the implementer never accepts its own work. Use `verification.isolated_env` for required isolation. Reuse suitable runtimes, dependencies and caches; isolate state, data and processes where needed. Role separation alone does not require another clone or a rebuilt environment. The verifier independently judges whether existing results apply and executes the missing or affected checks, rather than adopting the implementer's self-assessment. When separation is off, record that limitation; do not describe a self-check as independent verification.
 
-Classify acceptance criteria before implementation. An externally dependent or unprovable item needs an approved evidence mode or a scope decision. Unsupported API or contract conflicts pause the affected work and return to the workbench; keep the goal active. For visual or interaction criteria, require persistent evidence tied to the tested revision, route/state and viewport. Record why visual evidence is not applicable when the Feature has no visual/interaction impact.
+Apply the evidence mode agreed at [preflight](#preflight-gate). Return unsupported API or contract conflicts to the workbench, pause affected work and apply the [goal decision](#goal). For visual or interaction criteria, require persistent evidence tied to the tested revision, route/state and viewport. Record why visual evidence is not applicable when the Feature has no visual/interaction impact.
 
 For a design-backed criterion, review and verification compare the rendered page and observed interactions with the same approved Penpot version or export. Record the comparison in the existing criterion evidence. If a draft changed, carry its accepted version, covered states and main design destination into the merge handoff.
 
@@ -289,7 +285,9 @@ At every transition:
 
 If implementation, review or acceptance is incomplete, failed or not verified, keep the truthful current phase with `in-progress`. Use `blocked` only under the workspace rules. Never mark `acceptance / completed` while any required acceptance item is failing, blocked or unverified.
 
-Keep the goal set on entry active through the whole sequence: only the recorded `ready-to-merge / ready` transition completes it. A blocked or paused Feature keeps the same goal with the truthful blocked status instead of a second goal.
+On interruption or uncertain write, have the worker inspect the persisted
+`summary --registry R --feature-id ID` and reconcile the last receipt before any retry.
+Never replay a completed transition. Apply the [goal decision](#goal) separately.
 
 ## Final Handoff
 
