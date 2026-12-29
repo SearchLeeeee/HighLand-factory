@@ -50,7 +50,7 @@ repair gaps locally and stop at the stated delivery boundary. No extra mode or a
 
 ## Goal
 
-Before dispatching implementation, state one delivery objective in the main thread.
+Before dispatching implementation, state one delivery objective and set the session Goal as described below.
 Advance this Feature through implementation and documentation sync, fixed review,
 separated verification, acceptance and closure to recorded `ready-to-merge / ready`
 with a passing `factory gate workspace`, the delivery commit and, for worktree delivery,
@@ -63,9 +63,18 @@ and give one handoff with progress, the gap and the event needed. Apply [Feature
 only under workspace rules and authority, independently of any host status. Report failed
 writes and actual persisted state. Answer direct questions and act on new evidence.
 
-**Host goals are optional.** Use an existing applicable goal. Create one only on explicit
-user, system or developer request when the host permits it. Otherwise the stated objective
-suffices. Follow the host API and synchronize a blocked status at the first permitted turn.
+**Check the host Goal before dispatch.** On Codex, call `get_goal`. Reuse a matching
+active Goal. If the thread has no Goal or its Goal is complete, call `create_goal` with
+the full objective when explicitly requested by the user, system or developer.
+Honor an explicit standing user request in the active AGENTS.md instructions even
+on direct entry. The user-sent [handoff prompt](../hl-feature-discuss/SKILL.md#handoff-prompt)
+can also supply the request. Do not ask for confirmation. Respect current overrides.
+Verify the returned status before dispatch. Never replace an
+unfinished Goal or resume a paused or blocked one yourself.
+
+If no explicit Goal request applies, the user opts out, the API is unavailable,
+or creation fails, report the actual state and retain the main-thread objective.
+For an active Goal, synchronize a blocked status at the first permitted turn.
 
 - Codex requires the same impasse for at least three consecutive goal turns including
   the original turn, with no meaningful work possible. Set `blocked` as soon as eligible.
