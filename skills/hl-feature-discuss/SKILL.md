@@ -28,7 +28,7 @@ Apply [decision guidance](../hl-workflow-governance/references/socratic-question
 
 ## Parallel Development Mode
 
-Use serial execution by default. When parallel delivery matters, verify dependencies, file and contract disjointness, worktree isolation and applicable authorization. Record a decision once and reassess only changed conditions.
+Use serial execution on `main` by default. When parallel delivery matters, verify dependencies and file and contract disjointness. Plan worktree isolation only on [explicit user request](../hl-workflow-governance/SKILL.md#implementation-authority). Record a decision once and reassess only changed conditions.
 
 ## Workspace Rules
 
@@ -173,7 +173,7 @@ Fill in actual values from the validated package and conversation. Leave no plac
 
 - Include `$hl-feature-orchestrator` followed by the full registered Leaf ID, project name, work root, code and Feature paths, objective and dependencies. Directly request implementation, review and acceptance through `ready-to-merge / ready` with a passing workspace gate.
 - Unless the user opts out, include this explicit request in the copyable prompt in the user's language, naming the actual Leaf and delivery scope: "Before dispatching implementation, reuse this Leaf's active session Goal or create one covering the full delivery requested here." Keep this request in the prompt for the new session only.
-- For a planned or existing dedicated worktree, name its path, Feature branch and the code repository's local `repo.default_branch` (normally `main`). If implementation uses that worktree, explicitly request merging only this Leaf's accepted code into that branch after ready, the passing gate and the delivery commit. Respect any narrower user instruction. Exclude push, publication and Wiki merge.
+- Specify development on `main` unless the user explicitly requested a dedicated worktree for this Leaf. In that case cite the request, path, Feature branch and the code repository's local `repo.default_branch` (normally `main`). If implementation uses that worktree, explicitly request merging only this Leaf's accepted code into that branch after ready, the passing gate and the delivery commit. Respect any narrower user instruction. Exclude push, publication and Wiki merge.
 - The request takes effect when the user sends it in the new session. Omit the prior session's discussion-only scope, boilerplate approval questions and lists of permissions never requested. Carry forward applicable grants and their sources, limits, refusals, pending decisions and concrete safety constraints.
 - Cite the revision or documented exception, workspace gate result and paths to the manifest, workbench, owning specifications, criteria and profile index. Include decisions, deferred questions and the parallel development choice. For uncertain criteria give the first unresolved prerequisite and what to check before committing to that path.
 - Preserve any authorized recording using the [handoff procedure](../hl-workflow-governance/references/execution-preparation.md), including its first-line marker.

@@ -54,7 +54,7 @@ Before dispatching implementation, state one delivery objective and set the sess
 Advance this Feature through implementation and documentation sync, fixed review,
 separated verification, acceptance and closure to recorded `ready-to-merge / ready`
 with a passing `factory gate workspace`, the delivery commit and, for worktree delivery,
-the requested [local code merge](#local-code-merge). Keep that objective through retries and review.
+the requested [local code merge](#local-code-merge). Include the [Ready notification, cleanup and report](#final-handoff) in the Goal. Keep that objective through retries and review.
 
 **Decide before ending the turn.** At the first obstacle, identify and record what can
 still advance. Continue independent work and follow running jobs. If all remaining work
@@ -87,7 +87,10 @@ For an active Goal, synchronize a blocked status at the first permitted turn.
 
 ## Worktree Mode (parallel development)
 
-`$hl-feature-discuss` may have recorded a `worktree` parallel development choice in the workbench. That decision belongs to the implementation session and never changes lifecycle values.
+Apply the [branch rule](../hl-workflow-governance/SKILL.md#implementation-authority) even on direct entry.
+Use the regular code root on `main` unless the user explicitly requested a dedicated worktree
+for this Leaf. If an unrequested registered tree would redirect review, preserve it and resolve
+the target mismatch before implementation. Only follow the steps below for a requested worktree.
 
 1. Check the workbench `## Parallel development` section and the actual worktree registration. Before creating or reusing a worktree for implementation, apply [preflight](#preflight-gate) and recheck sibling activity and file and contract overlap. If parallel work is no longer safe, report the conflict and resolve the execution mode before proceeding.
 2. Confirm the code root and its owning repository: for `repo.mode: mono` the code root is `repo.code_path` inside `WORK_ROOT` and the owning repository is `WORK_ROOT` itself; for `split` it is the resolved `repo.code_external` and that directory is its own repository. The worktree isolates the code the Feature changes; wiki and feature-workspace files stay in `WORK_ROOT`.
@@ -337,11 +340,23 @@ Assemble the acceptance checklist, reproducible steps and remaining-risk section
 acceptance completion under **Lifecycle Transitions**. Capture any verified observation that
 would change a future task's actions in the owning task root under the
 [Wiki memory rules](../hl-workflow-governance/references/wiki-memory.md#capture-at-work-time).
-After the ready transition and its passing workspace gate, apply the
-[Leaf delivery commit checkpoint](../hl-workflow-governance/references/commit-boundaries.md)
-and report the revision or concrete commit blocker. Complete the requested
-[local code merge](#local-code-merge) before reporting worktree delivery. Distinguish a ready
-Leaf from an outstanding merge. Report any unmet requirement and its blocker.
+
+1. Immediately after the recorded ready transition and its passing workspace gate, send a
+   separate user-visible update that the Leaf is `ready-to-merge / ready`. Continue without
+   waiting for a reply. Do not imply that a commit, merge or cleanup has finished.
+2. Then dispatch workers to check the implementation's temporary files, directories and
+   resources against task records and live ownership. Delete safe scratch artifacts and
+   release idle task-owned resources such as test services, browser sessions and leases.
+   Verify removal or release. Preserve evidence, deliverables, user or shared resources,
+   uncertain items and anything still needed by a consumer. Never use blanket cleanup.
+3. Apply the [Leaf delivery commit checkpoint](../hl-workflow-governance/references/commit-boundaries.md)
+   and complete the requested [local code merge](#local-code-merge) before reporting worktree
+   delivery. Recheck deferred items after their last use. Separately reclaim eligible worktrees
+   and branches only under [worktree cleanup](../hl-workflow-governance/references/worktree-lifecycle.md).
+   A delivery blocker does not prevent independent cleanup.
+4. Report the revision or commit blocker, any outstanding merge, what was actually deleted
+   and what was released. Explicitly say when nothing was removed or released. Identify
+   retained items and failed checks with reasons. Report any unmet requirement and its blocker.
 
 ## Acceptance Checklist
 

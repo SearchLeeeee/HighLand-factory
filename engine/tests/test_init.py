@@ -252,6 +252,11 @@ def test_upgrade_refreshes_legacy_code_ai_rules_and_preserves_customizations(tmp
     guides = {path: (work / path).read_text(encoding="utf-8") for path in (review_path, guide_path)}
     assert "hl-feature-orchestrator" in guides[review_path]
     assert "repo.default_branch" in guides[guide_path] and "交付提交" in guides[guide_path]
+    for path in (Path("AGENTS.md"), Path("CLAUDE.md"), blocks / "startup-core.md", guide_path):
+        content = (work / path).read_text(encoding="utf-8")
+        assert "默认在 `main` 分支开发" in content and "用户明确要求时" in content
+    guide = guides[guide_path]
+    assert guide.index("告知用户已 Ready") < guide.index("检查本次实施") < guide.index("报告实际清理结果")
     legacy = {
         Path("AGENTS.md"): (work / "AGENTS.md").read_text(encoding="utf-8").replace(
             "本地提交本次任务范围内的改动，无需另行授权", "提交已授权的改动"

@@ -41,9 +41,15 @@ skipped cleanup is cheap; lost work is not.
 
 ## Reclaim Order
 
-1. Confirm before touching anything: `git worktree list`, `git -C <worktree> status --porcelain`, and
+1. Confirm before touching anything: `git worktree list`,
+   `git -C <worktree> status --porcelain --untracked-files=all --ignored`, and
    `git -C <worktree> log --oneline <repo.default_branch>..HEAD`. An empty range means no unmerged
    commits. Compare the result with the merge commit recorded for the Feature.
+   Inspect untracked and ignored contents, including nested directories. Preserve the
+   worktree and report the blocker if inspection is incomplete or any item falls outside
+   this task, is still needed, must be retained or has uncertain ownership. After any
+   authorized scratch cleanup, repeat the expanded status check immediately before
+   removal. Require a successful check with empty output.
 2. Prove the branch is merged into `repo.default_branch` before deleting it, using the repository's
    own merge check rather than a recollection of the merge.
 3. Remove the worktree with `git -C <owning repository> worktree remove <worktree path>`. Do not force

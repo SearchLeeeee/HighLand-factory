@@ -62,6 +62,13 @@ or fixture when the change affects those gates.
 
 ## Implementation authority
 
+Develop on local `main` in the owning repository. Create or reuse a dedicated worktree only
+on the user's explicit request for this scope. Honor an existing request when resuming.
+Parallelism, a recorded mode or an existing directory alone never grants that request.
+Have a worker verify the repository, branch, worktrees and pending changes before edits.
+If `main` is missing, occupied elsewhere or unsafe to enter, preserve existing work and
+report the conflict before affected edits. Never force a switch, stash or discard changes.
+
 During implementation the main session only coordinates, audits and dispatches. This applies to Quick, independent Features, Initiatives, integration, rework, maintenance and delivery. Even a single-line fix requires a worker. User authorization sets the delivery scope; it never turns the coordinator into an implementer.
 
 - The coordinator selects owners, adjudicates contracts, approves scope, reviews decisive evidence and decides acceptance. Give each worker the outcome, allowed files, exclusions, dependencies, acceptance IDs, validation entry points, reusable resources, evidence destination and escalation conditions. That assignment suffices for bounded work. Never dispatch a ready-to-apply patch.
