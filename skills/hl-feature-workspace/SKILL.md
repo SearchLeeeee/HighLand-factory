@@ -84,6 +84,18 @@ operation already checked the persisted registry and returned a successful recei
   the writer PID. Only reclaim a confirmed stale guard after checking disk state. Reconcile
   unpublished registration folders before retrying. Never overwrite an existing container.
 
+### Correcting a ready Leaf
+
+Only after explicit authorization, verify the delivery has not merged and inspect downstream usage.
+For an active registered `ready-to-merge / ready` Leaf use `reopen --registry R --feature F
+--expected-digest SHA256 --reason TEXT` with the approved summary digest and concrete defect.
+This is the sole exception to forward-only changes. Existing Initiative integration or a
+dependent past intake requires separate resolution. Preserve prior reports as history.
+Reopen returns to `implementation / in-progress`, resets coverage, retires prior evidence
+references and clears current review, acceptance and closure. Register new implementation and
+review references, obtain a fresh independent review round and use a new local acceptance
+report path for separate verification. Verify the persisted receipt before resuming.
+
 ### Independent review receipt
 
 The executor starts each review or re-review with `review / in-progress` through the

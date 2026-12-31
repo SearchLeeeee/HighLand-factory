@@ -398,6 +398,20 @@ def acceptance_errors(feature: dict[str, Any], *, require_passed: bool = False) 
             document_path=evidence_manifest_path(feature),
             workspace_root=Path(feature["_workspace_root"]) if feature.get("_workspace_root") else None,
         ))
+        path = evidence_manifest_path(feature)
+        history = feature.get("reopen_history")
+        if history and path and not errors:
+            if feature.get("phase") not in {"acceptance", "ready-to-merge", "merged"}:
+                errors.append("reopened acceptance requires a new review first")
+            try:
+                old = {(path.parent / item).resolve() for record in history
+                       for item in record["acceptance"]["evidence"]}
+            except (TypeError, KeyError):
+                return ["invalid reopen history"]
+            for item in acceptance["evidence"]:
+                report = (path.parent / item).resolve()
+                if report in old or not report.is_relative_to(path.parent.resolve()):
+                    errors.append("reopened acceptance requires new local evidence")
     return errors
 
 
@@ -1179,6 +1193,39 @@ def check_review_boundary(path, feature, updated):
         raise ValueError("stale review evidence: check feature, round and current code")
 
 
+def reopen_candidate(feature, parent, args):
+    """Retire the previous verdicts without rewriting any evidence files."""
+    if (feature["phase"], feature["state"]) != ("ready-to-merge", "ready"):
+        raise ValueError("reopen requires a ready-to-merge / ready Leaf")
+    if not args.reason.strip():
+        raise ValueError("reopen requires a correction reason")
+    if parent["state"] != "in-progress" or parent.get("integration_testing"):
+        raise ValueError("resolve inactive Initiative or existing integration before reopening")
+    for other in parent["features"]:
+        if (feature["id"] in other.get("depends_on", [])
+                and other["state"] not in {"cancelled", "superseded"}
+                and other["phase"] not in {"intake", "feasibility", "scope-gate"}):
+            raise ValueError(f"resolve active dependent {other['id']} before reopening")
+    candidate = copy.deepcopy(feature)
+    record = {"reason": args.reason.strip(), "digest": args.expected_digest,
+              "review_round": candidate.pop("review_round", None),
+              "acceptance": candidate.pop("acceptance"), "closure": candidate.pop("closure")}
+    history = candidate.setdefault("reopen_history", [])
+    if not isinstance(history, list):
+        raise ValueError("invalid reopen history")
+    history.append(record)
+    for ref in candidate.get("context_refs", []):
+        if ref.get("kind") in {"implementation-evidence", "review-evidence", "acceptance-evidence"}:
+            ref["kind"] = "historical-" + ref["kind"]
+    for item in candidate["consistency_matrix"].values():
+        item["status"] = "in-progress"
+    candidate.update(phase="implementation", state="in-progress", next_action={
+        "skill": "hl-feature-orchestrator",
+        "instruction": "Correct the recorded defect and repeat independent review and separate acceptance.",
+    })
+    return candidate
+
+
 def handoff(args):
     path, registry = args.feature.resolve(), args.registry.resolve()
     if not path.is_relative_to(registry.parent) or path == registry:
@@ -1186,14 +1233,16 @@ def handoff(args):
     with exclusive_writer(path):
         original = digest(path)
         feature = load_yaml(path)
-        previous, instruction = HANDOFFS[args.to]
-        state = feature["state"]
-        if (feature["phase"], state) != (args.expected_phase, args.expected_state):
-            raise ValueError("stale phase or state")
-        if feature["phase"] != previous or state not in {"completed", "in-progress"}:
-            raise ValueError("handoff requires the adjacent unblocked stage")
-        if previous == "code-ai-profiles" and state != "completed":
-            raise ValueError("profiles must be complete")
+        reopening = args.command == "reopen"
+        if not reopening:
+            previous, instruction = HANDOFFS[args.to]
+            state = feature["state"]
+            if (feature["phase"], state) != (args.expected_phase, args.expected_state):
+                raise ValueError("stale phase or state")
+            if feature["phase"] != previous or state not in {"completed", "in-progress"}:
+                raise ValueError("handoff requires the adjacent unblocked stage")
+            if previous == "code-ai-profiles" and state != "completed":
+                raise ValueError("profiles must be complete")
         if feature.get("blocked_by") or feature.get("blocking_children"):
             raise ValueError("unresolved blockers")
         current = checked_registry(registry)
@@ -1210,19 +1259,22 @@ def handoff(args):
         by_id = {f["id"]: f for f in parent["features"]}
         if not all(dependency_is_satisfied(by_id[d]) for d in feature.get("depends_on", [])):
             raise ValueError("unsatisfied dependency")
-        if previous in {"implementation", "review"}:
-            kind = previous + "-evidence"
-            refs = [r["path"] for r in feature.get("context_refs", []) if r.get("kind") == kind]
-            errors = evidence_errors(refs, kind, document_path=path, workspace_root=registry.parent)
-            if errors:
-                raise ValueError("; ".join(errors))
-        terminal = args.to == "ready-to-merge"
-        done = transition_feature(feature, state="completed")
-        candidate = transition_feature(
-            done, phase=args.to, state="ready" if terminal else "in-progress",
-            next_action={"skill": "hl-initiative-merge" if terminal else "hl-feature-orchestrator",
-                         "instruction": instruction},
-        )
+        if reopening:
+            candidate = reopen_candidate(feature, parent, args)
+        else:
+            if previous in {"implementation", "review"}:
+                kind = previous + "-evidence"
+                refs = [r["path"] for r in feature.get("context_refs", []) if r.get("kind") == kind]
+                errors = evidence_errors(refs, kind, document_path=path, workspace_root=registry.parent)
+                if errors:
+                    raise ValueError("; ".join(errors))
+            terminal = args.to == "ready-to-merge"
+            done = transition_feature(feature, state="completed")
+            candidate = transition_feature(
+                done, phase=args.to, state="ready" if terminal else "in-progress",
+                next_action={"skill": "hl-initiative-merge" if terminal else "hl-feature-orchestrator",
+                             "instruction": instruction},
+            )
         checked_registry(registry, {path: candidate})
         check_review_boundary(path, feature, candidate)
         if digest(path) != original or task_digest(registry, source, path) != args.expected_digest:
@@ -1231,8 +1283,10 @@ def handoff(args):
         if load_yaml(path) != candidate or baseline != (digest(registry), digest(source)):
             raise ValueError("handoff readback mismatch; inspect disk before retry")
         receipt = task_summary(registry, candidate["id"])
-        if (receipt["phase"], receipt["state"]) != (args.to, candidate["state"]):
+        if (receipt["phase"], receipt["state"]) != (candidate["phase"], candidate["state"]):
             raise ValueError("registry changed during handoff; inspect disk before retry")
+        if reopening:
+            return {**receipt, "reopened": True, "workspace": "valid"}
         return {**receipt, "completed": previous, "workspace": "valid"}
 
 
@@ -1335,6 +1389,11 @@ def main(argv: list[str] | None = None) -> int:
     summary = subparsers.add_parser("summary")
     summary.add_argument("--registry", type=Path, required=True)
     summary.add_argument("--feature-id", required=True)
+    reopen = subparsers.add_parser("reopen")
+    reopen.add_argument("--registry", type=Path, required=True)
+    reopen.add_argument("--feature", type=Path, required=True)
+    reopen.add_argument("--expected-digest", required=True)
+    reopen.add_argument("--reason", required=True)
     hand = subparsers.add_parser("handoff")
     hand.add_argument("--registry", type=Path, required=True)
     hand.add_argument("--feature", type=Path, required=True)
@@ -1392,12 +1451,12 @@ def _dispatch(args: argparse.Namespace) -> int:
     registry = getattr(args, "registry", None)
     if registry and args.command in {
         "initiative-integration-handoff", "initiative-integration-result",
-        "finalize-decomposition", "transition", "handoff", "register-single",
+        "finalize-decomposition", "transition", "handoff", "reopen", "register-single",
     } and retained_registry_for(registry) == registry.resolve():
         print("ERROR: the retained registry is read-only", file=sys.stderr)
         return 1
 
-    if args.command in {"summary", "handoff", "register-single", "archive-record", "review-source"}:
+    if args.command in {"summary", "handoff", "reopen", "register-single", "archive-record", "review-source"}:
         try:
             if args.command == "review-source":
                 receipt = review_source(args.feature, load_yaml(args.feature))
@@ -1405,7 +1464,7 @@ def _dispatch(args: argparse.Namespace) -> int:
                 receipt = archive_record(args)
             elif args.command == "summary":
                 receipt = task_summary(args.registry, args.feature_id)
-            elif args.command == "handoff":
+            elif args.command in {"handoff", "reopen"}:
                 receipt = handoff(args)
             else:
                 receipt = register_single(args)

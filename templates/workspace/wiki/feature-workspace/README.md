@@ -270,3 +270,9 @@ phase 推到后续阶段。
 ## 执行代理与兼容路径
 
 独立功能由执行代理调用 `feature_workspace.py register-single`，通过兼容 Initiative 承载单 Leaf。保留原编号、依赖、集成、合并和归档契约，八维评分和结构性门禁仍生效。旧记录按原规则读取。代理以 `handoff` 提交目标阶段、预期原状态和已审核快照的 `--expected-digest`，支持 implementation、review、acceptance 与 ready-to-merge；保留中间阶段语义。退回、阻塞和恢复沿用 `transition`。只接受满足原证据和写后校验要求的回执。使用 `summary` 按需查询当前状态和引用。
+
+### 已就绪 Leaf 的纠错
+
+仅经明确授权、确认尚未合并后，执行者可用 `reopen --registry R --feature F --expected-digest SHA256 --reason TEXT` 重开已登记的活动 `ready-to-merge / ready` Leaf。摘要来自获批的 summary，原因写明具体缺陷。已有联验记录或依赖该项的下游已越过准入阶段时先解决冲突。普通 transition 仍禁止倒退。
+
+重开写入 `implementation / in-progress`，五维状态改为 in-progress。`reopen_history` 逐次保存原因、先前摘要、评审轮次、验收和闭环依据。原有实施、评审和验收引用转为历史引用，保留原件。确认写后门禁通过，再登记本轮实施和评审材料，按原流程重新独立评审和分离验收。新验收报告必须另用本 Leaf 下的文件，旧验收路径不可再次作为通过依据。

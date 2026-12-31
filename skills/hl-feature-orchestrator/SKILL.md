@@ -332,6 +332,11 @@ On interruption or uncertain write, have the worker inspect the persisted
 `summary --registry R --feature-id ID` and reconcile the last receipt before any retry.
 Never replay a completed transition. Apply the [goal decision](#goal) separately.
 
+For explicitly authorized correction of an unmerged ready Leaf, follow
+[the workspace reopen procedure](../hl-feature-workspace/SKILL.md#correcting-a-ready-leaf)
+before edits. Check the persisted implementation state and use normal handoffs with
+fresh review and separate acceptance. Preserve the prior reports.
+
 ## Final Handoff
 
 The visible handoff is the last step, not a substitute for lifecycle maintenance:

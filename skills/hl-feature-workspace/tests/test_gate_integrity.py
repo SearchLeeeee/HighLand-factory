@@ -653,3 +653,88 @@ def test_review_uses_managed_worktree_only(fw, review_case, tmp_path, mode):
     fw._git(tree, "checkout", "-qb", "wrong")
     with pytest.raises(ValueError, match="wrong feature"):
         fw.review_source(path, feature)
+
+def reopen_command(fw, registry, path):
+    return ["reopen", "--registry", str(registry), "--feature", str(path),
+            "--expected-digest", fw.task_summary(registry, "I007-F01")["digest"],
+            "--reason", "The product entry point was never tested."]
+
+
+def test_reopen_guards_and_write_failure(fw, workspace):
+    registry, path = workspace
+    assert fw.main(reopen_command(fw, registry, path)) == 1
+    assert transition(fw, workspace) == 0
+    command = reopen_command(fw, registry, path)
+    original = path.read_bytes()
+    assert fw.main(command[:-1] + [" "]) == 1
+    assert fw.main(command + ["--expected-digest", "stale"]) == 1
+    with fw.exclusive_writer(path):
+        assert fw.main(command) == 1
+    with patch.object(fw.os, "replace", side_effect=OSError("interrupted")):
+        assert fw.main(command) == 1
+    with pytest.raises(ValueError, match="regression"):
+        fw.apply_transition(path, phase="implementation", state="in-progress",
+                            registry_path=registry, next_action={"skill": "hl-feature-orchestrator"})
+    assert path.read_bytes() == original
+    parent = path.parents[1] / "initiative.yaml"
+    initiative = fw.load_yaml(parent)
+    fw.write_yaml(parent, {**initiative, "integration_testing": {"passed": True}})
+    assert fw.main(reopen_command(fw, registry, path)) == 1
+    sibling = path.parent / "other.yaml"
+    fw.write_yaml(sibling, {**fw.load_yaml(path), "id": "I007-F02", "depends_on": ["I007-F01"],
+                            "phase": "implementation", "state": "in-progress", "wave": 2})
+    initiative["features"].append({"id": "I007-F02", "manifest": "feature/other.yaml"})
+    initiative["initial_decomposition"]["feature_ids"].append("I007-F02")
+    fw.write_yaml(parent, initiative)
+    assert fw.main(reopen_command(fw, registry, path)) == 1
+    assert path.read_bytes() == original
+
+
+def test_reopen_retires_prior_verdicts_and_requires_fresh_review_and_acceptance(fw, review_case):
+    registry, path, _, write_report, advance = review_case
+
+    def send(target):
+        state = fw.task_summary(registry, "I007-F01")
+        return fw.main(["handoff", "--registry", str(registry), "--feature", str(path),
+                        "--expected-phase", state["phase"], "--expected-state", state["state"],
+                        "--expected-digest", state["digest"], "--to", target])
+
+    write_report()
+    assert advance() == 0
+    assert send("ready-to-merge") == 0
+    old = fw.load_yaml(path)
+    command = reopen_command(fw, registry, path)
+    assert fw.main(command) == 0
+    assert fw.main(command) == 1
+    reopened = fw.load_yaml(path)
+    assert (reopened["phase"], reopened["state"]) == ("implementation", "in-progress")
+    assert all(item["status"] == "in-progress" for item in reopened["consistency_matrix"].values())
+    for key in ("acceptance", "closure", "review_round"):
+        assert key not in reopened
+        assert reopened["reopen_history"][0][key] == old[key]
+    assert reopened["context_refs"][0]["kind"] == "historical-review-evidence"
+    assert send("review") == 1
+    reopened["context_refs"].extend([
+        {"path": "source.md", "kind": "implementation-evidence"},
+        {"path": "new-review.md", "kind": "review-evidence"}])
+    fw.write_yaml(path, reopened)
+    assert send("review") == 0
+    report = path.parent / "new-review.md"
+    previous = (path.parent / "review.md").read_text(encoding="utf-8")
+    report.write_text(previous, encoding="utf-8")
+    assert advance() == 1
+    current = fw.load_yaml(path)
+    report.write_text(previous.replace(old["review_round"], current["review_round"]), encoding="utf-8")
+    assert advance() == 0
+    assert send("ready-to-merge") == 1
+    current = fw.load_yaml(path)
+    current.update(acceptance=old["acceptance"], closure=old["closure"],
+                   consistency_matrix=old["consistency_matrix"])
+    with pytest.raises(ValueError, match="new local evidence"):
+        fw.checked_registry(registry, {path: current})
+    (path.parent / "new.md").write_text("Verified through product entry point", encoding="utf-8")
+    current["acceptance"] = {"passed": True, "evidence": ["new.md"]}
+    current["closure"]["validation_evidence"] = ["new.md", "new-review.md"]
+    fw.write_yaml(path, current)
+    assert send("ready-to-merge") == 0
+    assert fw.task_summary(registry, "I007-F01")["acceptance"] is True
