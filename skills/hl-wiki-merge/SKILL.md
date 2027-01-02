@@ -17,6 +17,10 @@ Use this skill to absorb useful staged documentation into the long-term wiki at 
 is semantic: update existing authority documents in their current style and structure, and create a
 new wiki document only for a genuinely new topic.
 
+Start the [merge resource inventory](../hl-workflow-governance/references/resource-cleanup.md)
+before preflight, including standalone, resumed and nested merges. Carry the parent
+Goal and its other flow records through a nested merge.
+
 The staged source path is retained after a successful merge as historical, non-authoritative
 material. Never delete it as part of this skill. Agent-profile content under `code-ai` and discussion
 content under `discussion` or `discussions` is never merged and is also retained. Retained-history
@@ -144,6 +148,12 @@ manifest discovery, and write a close receipt.
 After validation and closure, apply the [Wiki merge commit checkpoint](../hl-workflow-governance/references/commit-boundaries.md).
 Keep each Feature's authority switch and its tracked routing and closure changes together in
 dependency order. Report the revision or concrete commit blocker with the merge result.
+
+After the last operation, require cleanup, independent live recheck and
+[report validation](../hl-workflow-governance/references/resource-cleanup.md#validate-report-and-close)
+before Goal completion. Preserve retained history and closure receipts. Return the
+merge record to the parent coordinator when nested. Report unresolved cleanup even
+when the semantic merge succeeded.
 
 Generate the final report from the phase receipts and the Git changes since preflight, including
 the workflow's commits and any remaining uncommitted scope. Distinguish

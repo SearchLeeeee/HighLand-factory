@@ -95,6 +95,8 @@ Reopen returns to `implementation / in-progress`, resets coverage, retires prior
 references and clears current review, acceptance and closure. Register new implementation and
 review references, obtain a fresh independent review round and use a new local acceptance
 report path for separate verification. Verify the persisted receipt before resuming.
+Start a fresh [rework resource inventory](../hl-workflow-governance/references/resource-cleanup.md)
+and require its own cleanup, independent recheck and report before Goal completion.
 
 ### Independent review receipt
 

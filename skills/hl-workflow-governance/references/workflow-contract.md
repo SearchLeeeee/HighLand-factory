@@ -9,13 +9,15 @@ to select a skill. Apply the contract at the boundary that owns the result.
 | --- | --- | --- |
 | Initiative → Leaf discussion | A complete inventory with stable IDs, admissible Scope Gates, declared dependencies and a dependency-ready Leaf. Validate older inventories under their recorded policy. | [Initiative intake and discussion gate](../../hl-feature-workspace/SKILL.md#initiative-intake-and-discussion-gate) |
 | Discussion → profiles → implementation | Resolve material choices and respect the authorized scope. Validate documents and role routing. Provide a copyable prompt and stop. The user starts implementation in a new session. | [Discussion handoff](../../hl-feature-discuss/SKILL.md#handoff-prompt) · [Profile completion](../../hl-feature-profile-generate/SKILL.md#session-boundary) |
-| Implementation → Leaf delivery | Required review, acceptance, evidence and closure precede `ready-to-merge / ready`. Keep one implementation goal through the workspace gate. | [Lifecycle transitions](../../hl-feature-orchestrator/SKILL.md#lifecycle-transitions) |
+| Implementation → Leaf delivery | Required review, acceptance, evidence and closure precede `ready-to-merge / ready`. Keep one implementation goal through the workspace gate and verified cleanup. | [Lifecycle transitions](../../hl-feature-orchestrator/SKILL.md#lifecycle-transitions) |
 | Leaf delivery → Initiative integration | All active Leaves are ready. Integration covers the cross-Feature criteria, including any required continuous sequence, in a new immutable evidence root. Register the passing result against the sources actually tested. | [Initiative integration](../../hl-initiative-merge/SKILL.md) |
 | Integration → Wiki merge | The aggregate readiness gate covers the batch and merge authorization covers its scope when required. Each Leaf closes in dependency order after the semantic merge, affected MOC updates and full Wiki validation. On failure keep the Leaf ready and preserve its source. | [Wiki merge and registered closure](../../hl-wiki-merge/SKILL.md#registered-feature-closure-gate) |
 | Quick Change or manual refactor → delivery | A Quick Change is locally repeatable within the hard gates. A refactor needs an explicit request, terminal Initiatives and user-selected changes. Both verify the affected behavior before closing. | [Quick Change](../../hl-quick-change/SKILL.md) · [Manual refactor](../../hl-refactor/SKILL.md) |
 
 ## Shared authorities
 
+- [Resource cleanup](resource-cleanup.md) gates Goal completion across implementation,
+  rework, merge and integration independently of lifecycle gates.
 - [Questions and workbench persistence](socratic-questioning.md) cover interactive and batch
   modes, reuse of settled answers, save timing and decisions that need explicit user input.
 - [Execution preparation and handoff](execution-preparation.md) covers source identity,

@@ -55,6 +55,8 @@ git clone https://github.com/SearchLeeeee/HighLand-factory.git
 
 **本地提交无需另行授权。** 在交接或交付节点，主 agent 完成适用的评审和验证后，直接提交本次任务范围内的改动，报告 commit ID。**推送到远端前必须取得你的明确授权。** [提交节点与提交信息](skills/hl-workflow-governance/references/commit-boundaries.md)
 
+**实施、返工、合并和联验均须完成资源清理与独立复查。** Leaf 进入 Ready 且工作区门禁通过后先通知用户。各执行者在任务中登记本地和远程资源，收尾时清理本次可安全回收的项目，独立复查者检查实际残留。向用户报告清理结果和保留原因后，执行者须通过[最终记录检查](engine/goal_cleanup.py)，主会话才能完成 Goal。检查器验证记录，实际环境由复查者核实。[资源清理与复查流程](skills/hl-workflow-governance/references/resource-cleanup.md)
+
 ### 其他入口
 
 | 需求 | 用法 |

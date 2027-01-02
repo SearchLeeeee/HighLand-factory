@@ -150,7 +150,11 @@ Initiative 的 `initial_decomposition.status` 必须是 `completed`，否则先�
 先告知用户已 Ready，再检查本次实施产生的临时文件和资源，删除或释放可安全回收的项目并核实结果。
 保留交付证据和仍在使用的资源。
 完成交付提交。使用专属 worktree 开发时，继续按下文「隔离开发」完成本地代码合回。
-最终向用户报告实际清理结果及保留原因。无可清理项也要说明。
+
+实施、返工、合并和联验均须按 `$hl-workflow-governance` 的 `references/resource-cleanup.md`
+持续登记本地及远程资源。最后一次操作后由独立复查者核对实际残留，包括已停止的容器。
+预检通过后向用户报告实际清理结果及保留原因。无可清理项也要说明。
+汇报后须通过最终收尾检查，才能完成 Goal。复查失败或存在未决项时保持 Goal 未完成。
 
 实现完成后依次经过独立 review 和分离验收。只有顶层 `acceptance.passed` 为布尔值
 `true`、验收证据存在，且 `closure:` 记录完整，Feature 才能进入 `ready-to-merge`。

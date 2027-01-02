@@ -55,6 +55,10 @@ Advance this Feature through implementation and documentation sync, fixed review
 separated verification, acceptance and closure to recorded `ready-to-merge / ready`
 with a passing `factory gate workspace`, the delivery commit and, for worktree delivery,
 the requested [local code merge](#local-code-merge). Include the [Ready notification, cleanup and report](#final-handoff) in the Goal. Keep that objective through retries and review.
+Apply [resource cleanup](../hl-workflow-governance/references/resource-cleanup.md)
+from first dispatch, including direct rework, reopened Leaves and standalone code merges.
+Track each applicable flow. Require independent live rechecks and final validation
+of the reported cleanup before Goal completion.
 
 **Decide before ending the turn.** At the first obstacle, identify and record what can
 still advance. Continue independent work and follow running jobs. If all remaining work
@@ -349,19 +353,17 @@ would change a future task's actions in the owning task root under the
 1. Immediately after the recorded ready transition and its passing workspace gate, send a
    separate user-visible update that the Leaf is `ready-to-merge / ready`. Continue without
    waiting for a reply. Do not imply that a commit, merge or cleanup has finished.
-2. Then dispatch workers to check the implementation's temporary files, directories and
-   resources against task records and live ownership. Delete safe scratch artifacts and
-   release idle task-owned resources such as test services, browser sessions and leases.
-   Verify removal or release. Preserve evidence, deliverables, user or shared resources,
-   uncertain items and anything still needed by a consumer. Never use blanket cleanup.
+2. Then dispatch the cleanup owner to reconcile the inventory and reclaim safe
+   temporary files and idle task resources under the shared procedure.
 3. Apply the [Leaf delivery commit checkpoint](../hl-workflow-governance/references/commit-boundaries.md)
    and complete the requested [local code merge](#local-code-merge) before reporting worktree
    delivery. Recheck deferred items after their last use. Separately reclaim eligible worktrees
    and branches only under [worktree cleanup](../hl-workflow-governance/references/worktree-lifecycle.md).
    A delivery blocker does not prevent independent cleanup.
-4. Report the revision or commit blocker, any outstanding merge, what was actually deleted
-   and what was released. Explicitly say when nothing was removed or released. Identify
-   retained items and failed checks with reasons. Report any unmet requirement and its blocker.
+4. After the last delivery operation, require the independent recheck and
+   [validate, report and close](../hl-workflow-governance/references/resource-cleanup.md#validate-report-and-close)
+   for all applicable flows. Include the revision or commit blocker, any outstanding
+   merge and other unmet requirements in the report. Keep the Goal open on any gap.
 
 ## Acceptance Checklist
 

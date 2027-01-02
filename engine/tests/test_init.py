@@ -255,6 +255,8 @@ def test_upgrade_refreshes_legacy_code_ai_rules_and_preserves_customizations(tmp
     for path in (Path("AGENTS.md"), Path("CLAUDE.md"), blocks / "startup-core.md", guide_path):
         content = (work / path).read_text(encoding="utf-8")
         assert "默认在 `main` 分支开发" in content and "用户明确要求时" in content
+        assert "实施、返工、合并和联验" in content and "references/resource-cleanup.md" in content
+        assert "独立复查" in content and "通过最终收尾检查，才能完成 Goal" in content
     guide = guides[guide_path]
     assert guide.index("告知用户已 Ready") < guide.index("检查本次实施") < guide.index("报告实际清理结果")
     legacy = {

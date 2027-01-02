@@ -41,7 +41,9 @@ Feature 计划格式的唯一来源是 [implementation-plan-template.md](impleme
 
 ### 准备与阶段交接
 
-环境准备由主编排指定一个负责角色，统一负责设置和清理；其他角色接收现有计划或交接中的准备结果，检查其适用条件后复用，不因角色切换再次安装、构建或建样。详细协议通过 `.factory/local.yaml` 的 `factory_root` 解析到 `skills/hl-workflow-governance/references/execution-preparation.md`。无需另建环境登记表、准备报告或生命周期状态。
+环境准备由主编排指定一个负责角色，统一负责设置和清理。其他角色接收现有计划或交接中的准备结果，检查其适用条件后复用，不因角色切换再次安装、构建或建样。详细协议通过 `.factory/local.yaml` 的 `factory_root` 解析到 `skills/hl-workflow-governance/references/execution-preparation.md`。
+
+实施、返工、合并和联验均须按 `$hl-workflow-governance` 的 `references/resource-cleanup.md` 登记本地及远程资源。清理后须独立复查，向用户汇报并通过最终收尾检查，才能完成 Goal。
 
 代码调研及依赖不变契约的环境准备可以与实现并行。评审角色可提前阅读规则和准备检查，正式评审仍等待来源稳定；最终验收仍在评审通过后执行。准备就绪不能计为业务验收通过。共享环境的配置、启停和基线重置由指定角色管理；消费者按计划执行已获准的测试或业务调用，不为正常使用另作 owner 交接。消费者可能互相干扰时串行使用或隔离状态，保持验收要求的同对象、制品、会话和连续操作条件。
 

@@ -62,6 +62,12 @@ or fixture when the change affects those gates.
 
 ## Implementation authority
 
+For implementation, rework, merge (including standalone code and Wiki merges) and
+integration, apply the [resource cleanup procedure](references/resource-cleanup.md)
+from first dispatch. Never complete the Goal until all applicable runs have passed
+independent live rechecks, the user has received the cleanup report and the final
+record checks pass. Preserve this requirement on resumption and direct entry.
+
 Develop on local `main` in the owning repository. Create or reuse a dedicated worktree only
 on the user's explicit request for this scope. Honor an existing request when resuming.
 Parallelism, a recorded mode or an existing directory alone never grants that request.

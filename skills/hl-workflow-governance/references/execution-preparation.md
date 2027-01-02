@@ -94,7 +94,9 @@ perform the test or business calls already authorized by the plan, respecting it
 conditions; normal consumption needs no extra owner handoff. A new role or session is not an
 automatic teardown trigger. Transfer management ownership explicitly when it changes; check which resources
 survived an interruption before continuing. Stop only confirmed task-owned resources when their
-last required consumer has finished, respecting the existing retention and cleanup policy.
+last required consumer has finished. For implementation, rework, merge and integration,
+start the [resource inventory](resource-cleanup.md) before provisioning and carry it
+through every worker handoff, independent recheck and Goal completion.
 
 For each reused result, cite the criterion covered and why source, dependencies, permissions,
 configuration, object and state still apply. Recheck changed conditions and dependent paths.

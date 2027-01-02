@@ -15,6 +15,9 @@ Use the shared decision policy in `skills/hl-workflow-governance/references/socr
 
 Use this skill once the active Leaves are ready. It owns Initiative integration evidence and the
 handoff of an authorized merge scope to `$hl-wiki-merge`.
+Start the [resource cleanup procedure](../hl-workflow-governance/references/resource-cleanup.md)
+before provisioning. Cover integration even when no merge follows. Track rework and
+authorized merges separately under the same objective.
 
 Read before acting: `<feature_workspace>/README.md` and
 `schema/feature-workspace-schema.md`; `$hl-feature-workspace`; `$hl-workflow-governance` with its
@@ -271,6 +274,9 @@ gap, and continue only with a bounded repair or a fresh invalidated run.
 
 Maintain one continuous goal: complete the current Initiative integration and, if authorized, merge
 it. Subagent completion is an internal event, not a user-facing handoff.
+Require independent live cleanup verification and both record checks for every
+applicable flow before Goal completion. The required user-visible cleanup update
+is progress within this goal and precedes the single final handoff.
 
 - Do not emit a next-session handoff after every subtask, partial result, retry or diagnostic.
 - Do not declare the goal handed off and then continue executing it under the same goal.
@@ -327,6 +333,10 @@ Never combine integration PASS registration, merge authorization, semantic conte
 execution and lifecycle closure into one unreviewed action.
 
 ## Completion And Blocked Reports
+
+After the last operation, [validate, report and close](../hl-workflow-governance/references/resource-cleanup.md#validate-report-and-close).
+On blocked or failed runs reclaim idle resources, preserve evidence and carry forward
+outstanding items. Integration PASS alone never closes the Goal.
 
 The final report distinguishes:
 
